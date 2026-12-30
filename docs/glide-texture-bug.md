@@ -5,9 +5,10 @@ are drawn with the wrong textures (tires, fire). Esc clears it for a while. Lowe
 detail avoids it, a bigger emulated card only delays it, more terrain detail (the LOD4 build)
 brings it on sooner. Seen for years, with nGlide and dgVoodoo2 alike.
 
-**Status (2026-12-29):** root cause found, patch built (`tools/patch-zglide.ps1`), tested by
-running the real DLL against a simulated 3dfx card (`tools/zgharness`), and smoke-tested in the
-game up to the main menu. **Not yet play-tested in a mission.**
+**Status (2026-12-30):** root cause found, patch built (`tools/patch-zglide.ps1`), tested by
+running the real DLL against a simulated 3dfx card (`tools/zgharness`). First play test on
+2026-12-30: James played the LOD4 build well into a mission on the patched DLL with no tire sky
+(before the patch LOD4 brought it on within minutes). One session so far.
 
 The bug is in the game's own Glide renderer, `zglide.dll`
 (132,608 bytes, SHA-256 `c3004f8c250a6f7b745791991aef4bd13214e188a6dd4307f632e449d8fe5cf7`).
