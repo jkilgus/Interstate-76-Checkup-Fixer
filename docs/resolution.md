@@ -95,4 +95,17 @@ inside the frame (1200 of 1600 for 16:9). The aspect formula above then gives
 - The screen border lines (0x491e70) are switched off.
 
 Needs the clock patch's code cave (routines from 0x4c0740; source in
-`tools/asm/nitro_wide.asm`), so apply it last. Status: see the build history.
+`tools/asm/nitro_wide.asm`), so apply it last.
+
+Status 2026-12-30: played on a 4K TV. Display stays at 3840x2160, picture edge
+to edge, no seams at the old screen edges, 57-60 fps, clean exit. One thing had
+to be added after the first drive: zglide clips polygons itself, and its clip
+rectangle started at x = 0.5, which left the left margin empty
+(`tools/patch_zglide_screen.py` moves it). The in-car dashboard frames the same
+as in the 640x480 game. Known leftovers: the floating-dash gauges are raw
+1997-size bitmaps the game never scales, so they are small and, in widescreen,
+a third too wide; 2D drawn at projected positions (target brackets) cannot
+reach into the side margins.
+
+Build it: `make_nitro_build.py nitro.exe LOD8-OBJ8-VIEW4-MEM-VTX2-TEX3-SCRUB2-CLOCK5-RES1600-WIDE169B`
+and `patch_zglide_screen.py zglide.dll zglide.wide169b.dll 1600 1200 16 9`.
