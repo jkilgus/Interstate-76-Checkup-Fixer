@@ -17,13 +17,18 @@ explorer.exe left running, no explorer-kill bat, no compatibility flags.
 | `CaptureMouse` | `false` | |
 | watermarks (both) | off | |
 
+## Play-tested config (fullscreen)
+
+James played this one on 2026-12-29: fullscreen, 3D forced to **2880x2160** (4:3 at 4K height),
+**8x MSAA**, **16x anisotropic**, `ScalingMode = stretched_ar`, in-game 1024x768 or 1600x1200.
+Windowed mode stretches forced resolutions to widescreen, so play fullscreen.
+
 ## Results
 
-- [x] Intro scene renders in full colour, hardware accelerated, 4:3 with side bars
-- [x] Main menu draws (was black before)
-- [x] Menu survives minimise/restore 3 times
-- [ ] Story cutscene
-- [ ] A mission in 3D
-- [ ] Real Alt+Tab
-- [ ] One run closed by itself after about a minute (cause unknown)
-- [ ] Fullscreen 4:3 variant (`FullScreenMode = true`) for actual play
+- [x] Intro scene and main menu render in full colour, 4:3 with side bars, no explorer bat
+- [x] Alt+Tab several times, menu and mission
+- [x] Story cutscenes look right
+- [x] HUD and dash fine, clouds and physics at normal speed (2019 timing fix holds)
+- [x] Two scenarios back to back, no crash between missions
+- [ ] Mouse cursor on the main menu updates at about 1 fps
+- [ ] Terrain pop-in still there (engine LOD, not the wrapper)

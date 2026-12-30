@@ -24,7 +24,7 @@ Starting point is the patched Nitro pack, see [docs/nitro-inventory.md](docs/nit
 
 - [x] Timing fix for fast CPUs (already in the pack: `nitpatch.dll`)
 - [x] Modern multiplayer networking with UPnP (already in the pack: `anet2.dll`)
-- [~] Palette bugs: garbled cutscenes and black home menu, the old "kill explorer.exe" bat.
+- [x] Palette bugs: garbled cutscenes and black home menu, the old "kill explorer.exe" bat.
       dgVoodoo2 fixes the menu and intro, see [docs/dgvoodoo-setup.md](docs/dgvoodoo-setup.md)
 - [ ] Renderer: D3D mode is DirectX 5 and fails on modern Windows; Glide needs nGlide
 - [ ] Music: still CD audio, so no disc means no funk. Needs tracks plus a CD-audio emulator
@@ -32,8 +32,9 @@ Starting point is the patched Nitro pack, see [docs/nitro-inventory.md](docs/nit
 - [ ] Hardcoded `C:\I76Nitro` in shortcuts and `A3D.reg`; missing `HKLM\SOFTWARE\Activision` keys
 - [ ] Terrain pop-in: max out Terrain Detail / Terrain Resolution / Visibility Range by default,
       then dig into the hardcoded terrain LOD distances in `nitro.exe` if that's not enough
-- [ ] Crash between missions (old fix was Windows 95 compat mode)
-- [ ] Native 4:3 at high res (1440x1080, 2880x2160) plus MSAA / anisotropic in dgVoodoo2
+- [x] Crash between missions: none in testing with dgVoodoo2
+- [x] Native 4:3 at high res (2880x2160) with 8x MSAA / 16x anisotropic
+- [ ] Menu mouse cursor runs at about 1 fps under dgVoodoo2
 - [ ] Resolution and widescreen
 - [ ] Joystick, wheel and modern gamepad input
 - [ ] Find the install (GOG, Steam, CD, this pack) and tell I'76 apart from Nitro
