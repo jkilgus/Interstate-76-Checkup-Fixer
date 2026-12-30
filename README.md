@@ -30,6 +30,8 @@ Starting point is the patched Nitro pack, see [docs/nitro-inventory.md](docs/nit
 - [ ] Music: still CD audio, so no disc means no funk. Needs tracks plus a CD-audio emulator
 - [ ] `servers.dat` still points at dead Activision servers
 - [ ] Hardcoded `C:\I76Nitro` in shortcuts and `A3D.reg`; missing `HKLM\SOFTWARE\Activision` keys
+- [ ] Terrain pop-in: max out Terrain Detail / Terrain Resolution / Visibility Range by default,
+      then dig into the hardcoded terrain LOD distances in `nitro.exe` if that's not enough
 - [ ] Resolution and widescreen
 - [ ] Joystick, wheel and modern gamepad input
 - [ ] Find the install (GOG, Steam, CD, this pack) and tell I'76 apart from Nitro
