@@ -39,8 +39,9 @@ Starting point is the patched Nitro pack, see [docs/nitro-inventory.md](docs/nit
 - [ ] Sound bug: last effect (hit / gun) loops ba-ba-bum while nothing else plays, stops on any new sound.
       Game uses DirectSound directly plus A3D through `dll\a3d.dll` (a3dx5). The A3D wrapper was never
       registered, so the game ran the broken DirectSound fallback. Registered per-user: no loop in the first test
-- [~] Glide texture corruption ("tires in the sky"): allocator bug in `zglide.dll`, patch built,
-      see [docs/glide-texture-bug.md](docs/glide-texture-bug.md). Needs a play test
+- [~] Glide texture corruption ("tires in the sky"): root cause found in `zglide.dll` (textures spill into a
+      second texture unit that is never switched on, and freed textures are never forgotten). Patch built and
+      harness-tested, see [docs/glide-texture-bug.md](docs/glide-texture-bug.md). Needs a play test
 - [ ] Frame rate: the 2019 patch caps it at 20 FPS on purpose. Plan in [docs/frame-rate.md](docs/frame-rate.md)
 - [ ] Jefferson Sovereign: wheels poke through the trunk/fenders in Glide (depth precision or model?)
 - [ ] Resolution and widescreen
