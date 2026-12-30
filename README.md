@@ -37,7 +37,10 @@ Starting point is the patched Nitro pack, see [docs/nitro-inventory.md](docs/nit
 - [~] Menu mouse cursor big and ~1 fps under dgVoodoo2 (fake fullscreen + cursor scale fix, needs a check)
 - [x] Glide mode via dgVoodoo2's own Glide wrapper, menus and cutscenes fine (nGlide still needs the bat)
 - [ ] Sound bug: last effect (hit / gun) loops ba-ba-bum while nothing else plays, stops on any new sound.
-      Game uses DirectSound directly plus A3D through `dll\a3d.dll` (a3dx5). Suspect a stale looping buffer
+      Game uses DirectSound directly plus A3D through `dll\a3d.dll` (a3dx5). The A3D wrapper was never
+      registered, so the game ran the broken DirectSound fallback. Registered per-user: no loop in the first test
+- [ ] Frame rate: low and choppy; physics likely tied to frame rate. Find the cap, see what can be raised safely
+- [ ] Jefferson Sovereign: wheels poke through the trunk/fenders in Glide (depth precision or model?)
 - [ ] Resolution and widescreen
 - [ ] Joystick, wheel and modern gamepad input
 - [ ] Find the install (GOG, Steam, CD, this pack) and tell I'76 apart from Nitro
