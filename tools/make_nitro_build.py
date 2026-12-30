@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""Build one of the test builds by name, from your own nitro.exe.
+
+    python3 make_nitro_build.py nitro.exe NAME [out.exe]
+
+NAME is the part of a launcher's name between the B2- and the renderer, for example
+    LOD4-OBJ4-VIEW2-MEM
+    LOD8-OBJ8-VIEW4-MEM-VTX2-TEX3-SCRUB2-ROAD-CLOCK5
+
+Pieces, applied in this order whatever order you write them in:
+    LODn     terrain detail rings n times further out        patch_nitro_lod.py
+    OBJn     vehicle/object detail and shadows n times out   patch_nitro_objlod.py
+    VIEWn    every map's view distance times n               patch_nitro_view.py
+    MEM      bigger texture and model caches                 patch_nitro_cache.py
+    VTX      terrain vertex ceiling 4,500 -> 32,768          patch_nitro_vtx.py
+    VTX2     same, 65,536 (unsigned indices)                 patch_nitro_vtx.py --wide
+    TEXn     ground texture bands 2^n times further out      patch_nitro_ground.py --tex n
+    SCRUB2   scrub brush 5x5 tiles, twice as far             patch_nitro_ground.py --scrub
+    ROAD     road drawn out to 1800 instead of 450           patch_nitro_road.py
+    CLOCKn   precise clock + per-second fixes (always LAST)  patch_nitro_clock.py
+
+CLOCK is the first clock patch, CLOCK2 to CLOCK4 the later rounds kept in
+clock_history/, and CLOCK5 (or any higher number) the current patch_nitro_clock.py.
+Each round holds everything the earlier ones did.
+
+Start from the 2019 patched nitro.exe (SHA-256 cd0b7b20...2d58), which is the one in the
+patched Nitro pack. Every step checks the bytes it replaces and stops on a mismatch.
+The frame cap (FPS20 / FPS60 in launcher names) lives in nitpatch.dll, see
+patch_nitpatch_fps.py.
+"""
+import hashlib
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ORIG = "cd0b7b20fd65647b00c12c8c57c49030ea817c427ea3306b7c7bc87688ea2d58"
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def steps_for(name):
+    want = {}
+    for part in name.upper().split("-"):
+        if not part:
+            continue
+        m = re.fullmatch(r"(LOD|OBJ|VIEW|TEX)(\d+)", part)
+        if m:
+            want[m.group(1)] = m.group(2)
+        elif part in ("MEM", "VTX", "VTX2", "SCRUB2", "ROAD"):
+            want["VTX" if part.startswith("VTX") else part] = part
+        elif re.fullmatch(r"CLOCK\d*", part):
+            want["CLOCK"] = part
+        else:
+            sys.exit("don't know the piece %r" % part)
+    s = []
+    if "LOD" in want:
+        s.append(("patch_nitro_lod.py", [want["LOD"]]))
+    if "OBJ" in want:
+        s.append(("patch_nitro_objlod.py", [want["OBJ"]]))
+    if "VIEW" in want:
+        s.append(("patch_nitro_view.py", [want["VIEW"]]))
+    if "MEM" in want:
+        s.append(("patch_nitro_cache.py", []))
+    if "VTX" in want:
+        s.append(("patch_nitro_vtx.py", ["--wide"] if want["VTX"] == "VTX2" else []))
+    g = []
+    if "TEX" in want:
+        g += ["--tex", want["TEX"]]
+    if "SCRUB2" in want:
+        g += ["--scrub"]
+    if g:
+        s.append(("patch_nitro_ground.py", g))
+    if "ROAD" in want:
+        s.append(("patch_nitro_road.py", []))
+    if "CLOCK" in want:
+        n = want["CLOCK"][5:] or "1"
+        old = os.path.join("clock_history", "clock" + n, "patch_nitro_clock.py")
+        s.append((old if os.path.exists(os.path.join(HERE, old)) else "patch_nitro_clock.py", []))
+    return s
+
+
+def main():
+    if len(sys.argv) not in (3, 4):
+        sys.exit(__doc__)
+    src, name = sys.argv[1], sys.argv[2]
+    out = sys.argv[3] if len(sys.argv) == 4 else "nitro.%s.exe" % name.lower().replace("-", "")
+    if hashlib.sha256(open(src, "rb").read()).hexdigest() != ORIG:
+        print("warning: %s is not the 2019 patched nitro.exe; the steps will stop if the bytes differ" % src)
+    steps = steps_for(name)
+    if not steps:
+        sys.exit("nothing to do")
+    tmp = tempfile.mkdtemp()
+    try:
+        cur = src
+        for i, (script, args) in enumerate(steps):
+            nxt = os.path.join(tmp, "step%d.exe" % i)
+            print("== %s %s" % (script, " ".join(args)))
+            files = [cur, nxt]
+            # patch_nitro_lod/objlod/view take FACTOR after the files; the others take flags
+            r = subprocess.run([sys.executable, os.path.join(HERE, script)] + files + args)
+            if r.returncode:
+                sys.exit("%s failed" % script)
+            cur = nxt
+        shutil.copyfile(cur, out)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    print("wrote %s  sha256 %s" % (out, hashlib.sha256(open(out, "rb").read()).hexdigest()))
+
+
+if __name__ == "__main__":
+    main()
