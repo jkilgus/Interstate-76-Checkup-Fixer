@@ -86,3 +86,26 @@ That is the likely cause of the flat ground at VIEW4, but it has not been measur
 So: VIEW2 is the safe setting with LOD4. Going further needs the polygon queue enlarged (one
 immediate at `0x498965`) and the terrain vertex indices widened or made unsigned, which is real work.
 
+
+## LOD8 glitch and what the buffers really are (2026-12-30, later)
+
+Plain LOD8 (`nitro.lod8.exe`, view 600) ran clean for a couple of minutes, then for about 5 seconds a
+corner of the sky took the ground texture and the ground went flat, right as a single enemy car
+spawned. At that moment the logs show a new model loading, about 30 new textures going into
+`zglide.dll`'s cache (count 401 to 431, no flush), and the polygon queue at its run peak (272K of
+370K bytes). Nothing tracked hit its limit. That looks like the texture upload/bind path and went
+to the Glide texture thread; the VIEW4 flat ground may be the same bug hit more often, so the
+"VIEW4 overruns the buffers" explanation above is unproven.
+
+The per-frame arenas are `VirtualAlloc` regions from `0x4a3c00(commit, reserve)` that commit more
+pages on demand up to the reserve. Measured in a running LOD8 game:
+
+| Pointer | Initial commit | Reserve (hard end) | Notes |
+|---|---|---|---|
+| `[0x653fa0]` transformed vertices, 12 bytes each | 0x1A5E0 | 0x40000 = 21,845 vertices | had grown to 0x1D000; index counter `[0x5a6898]` peaked at 9,524 |
+| `[0x653f6c]` | same block, `+0xD2F0` | | starts 4,500 vertices into the block above, so the two can overlap once the vertex index passes 4,500; second counter `[0x5a689c]` peaked at 2,350. Not yet understood |
+| `[0x653fa4]` terrain arena | 0x80000 | 0x90000 | |
+| `[0x5fb4c4]` polygon queue | 0x5A550 | 0x60000 | no growth seen |
+| `[0x5fb4e8]` depth nodes | 0x1F400 | 0x40000 | |
+
+The four regions sit back to back in memory, so running off the end of one lands in the next.
