@@ -24,8 +24,8 @@ Starting point is the patched Nitro pack, see [docs/nitro-inventory.md](docs/nit
 
 - [x] Timing fix for fast CPUs (already in the pack: `nitpatch.dll`)
 - [x] Modern multiplayer networking with UPnP (already in the pack: `anet2.dll`)
-- [ ] Palette bugs: garbled cutscenes and black home menu, the old "kill explorer.exe" bat.
-      Plan: dgVoodoo2 or cnc-ddraw next to `nitro.exe`
+- [~] Palette bugs: garbled cutscenes and black home menu, the old "kill explorer.exe" bat.
+      dgVoodoo2 fixes the menu and intro, see [docs/dgvoodoo-setup.md](docs/dgvoodoo-setup.md)
 - [ ] Renderer: D3D mode is DirectX 5 and fails on modern Windows; Glide needs nGlide
 - [ ] Music: still CD audio, so no disc means no funk. Needs tracks plus a CD-audio emulator
 - [ ] `servers.dat` still points at dead Activision servers
