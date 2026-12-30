@@ -167,3 +167,8 @@ terrain arena and polygon queue 4 MB each and the depth nodes 1 MB. The `movsx` 
 left alone: that word is a signed map coordinate in a 0x1C-byte quad record, not a vertex index.
 The 12-byte records walked by `0x497240` / `0x497280` are edge-split trees (two vertex indices and
 two child pointers). Built as LOD8 + OBJ8 + VIEW4 and LOD8 + OBJ8 + VIEW2; not play-tested yet.
+
+Play-tested 2026-12-30: LOD8 + OBJ8 + VIEW4 + MEM + VTX2 (`--wide`) is clean. Peaks over a 6 minute
+mission at view distance 2400: 12,529 terrain vertices (of 65,535), terrain arena 627,272 bytes and
+polygon queue 533,204 bytes (of 4 MB each), depth nodes 36,016 bytes. LOD8 + VIEW2 peaked at 8,197
+vertices. What is left to push is in [ground-detail.md](ground-detail.md).
