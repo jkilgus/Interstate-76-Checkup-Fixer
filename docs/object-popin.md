@@ -26,5 +26,5 @@ holds FACTOR times further out) and multiplies the shadow range by FACTOR. It st
 |---|---|---|---|
 | LOD4 + OBJ4 | 0.25 | 200 | `f452deadcf5b38b5deb3cf964ee22c68ea5929c83a46e481783f2592a72a3f48` |
 
-Status: built, **not play-tested**. Not checked: whether vehicles have a second, separate detail
+Status: **play-tested by James 2026-12-30 (B2-LOD4-OBJ4): "much better", now on par with the terrain pop-in.** Not checked: whether vehicles have a second, separate detail
 switch from the distances stored in their .vdf files, and how far shadows can go before they flicker.

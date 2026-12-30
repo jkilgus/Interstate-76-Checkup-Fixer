@@ -62,4 +62,27 @@ heap to 32 MB (two immediates). The file cache is left alone.
 | LOD4 + OBJ4 + VIEW2 + MEM | `c0e775ac3aa616283cc65b26b76ae897bddb04e7ef91ef91c6c3e4c630407e9a` |
 | LOD4 + OBJ4 + VIEW4 + MEM | `211fdc494c911c7c7f95ae0c7bdc35bac34e04ee710d41e3db3219ccddc36b5d` |
 
-Status: built, **not play-tested**. Which of the two suspects is the real cause is not known yet.
+Status (2026-12-30): **neither was the cause.** A read-only sampler on the running game showed
+under 1 MB of textures in use in both runs (texture bytes free 5.26 of 6 MB unpatched, 65.7 of
+64+ MB patched), and VIEW4 still flickered with the bigger card and the MEM build. The MEM patch
+is harmless and stays in the builds.
+
+## What limits VIEW4: per-frame buffers
+
+**VIEW2 + MEM play-tested by James in Glide: clean for several minutes, far pop-in no longer
+visible on that map.** Peaks sampled at about 50 Hz during that run (view distance 1200):
+
+| Per-frame buffer | Where | Limit | Peak at VIEW2 |
+|---|---|---|---|
+| polygon queue arena | base `[0x5fb4c4]`, current `[0x5fb4ec]`, allocated at `0x498960` | 370,000 bytes, no bounds check found | 195,992 (53%) |
+| depth node arena | base `[0x5fb4e8]`, current `[0x5fb4e4]` | 128,000 bytes | 27,392 (21%) |
+| terrain vertices | base `[0x653fa4]`, current `[0x60b660]`, 12 bytes each | 32,767 (signed 16-bit indices) | 18,828 (57%) |
+
+Terrain polygons go into the polygon queue at about 100 bytes a triangle (`0x4972d0`), and the
+depth sort (`0x498dc0`) drops anything more than 4096 units past its near bound. VIEW4 shows about
+four times the ground of VIEW2, so it would run past both the polygon queue and the vertex limit.
+That is the likely cause of the flat ground at VIEW4, but it has not been measured in a VIEW4 run.
+
+So: VIEW2 is the safe setting with LOD4. Going further needs the polygon queue enlarged (one
+immediate at `0x498965`) and the terrain vertex indices widened or made unsigned, which is real work.
+
