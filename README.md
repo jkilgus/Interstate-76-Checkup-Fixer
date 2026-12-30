@@ -20,17 +20,19 @@ Same idea, same build setup as the
 
 ## What to look into
 
-None of this is verified yet. It's the hit list to research and test, one by one.
+Starting point is the patched Nitro pack, see [docs/nitro-inventory.md](docs/nitro-inventory.md).
 
-- [ ] Find the install (GOG, Steam, CD) and tell I'76 apart from Nitro Pack
-- [ ] Renderer: Glide / Direct3D paths on modern GPUs (dgVoodoo2 or nGlide wrappers)
-- [ ] Music: the soundtrack plays as CD audio, so no disc means no funk
-- [ ] Resolution and widescreen, plus FMV cutscenes
-- [ ] Frame rate cap, since the old engine timing goes nuts on fast CPUs
-- [ ] Windows compatibility shims and DEP / run-as settings
+- [x] Timing fix for fast CPUs (already in the pack: `nitpatch.dll`)
+- [x] Modern multiplayer networking with UPnP (already in the pack: `anet2.dll`)
+- [ ] Palette bugs: garbled cutscenes and black home menu, the old "kill explorer.exe" bat.
+      Plan: dgVoodoo2 or cnc-ddraw next to `nitro.exe`
+- [ ] Renderer: D3D mode is DirectX 5 and fails on modern Windows; Glide needs nGlide
+- [ ] Music: still CD audio, so no disc means no funk. Needs tracks plus a CD-audio emulator
+- [ ] `servers.dat` still points at dead Activision servers
+- [ ] Hardcoded `C:\I76Nitro` in shortcuts and `A3D.reg`; missing `HKLM\SOFTWARE\Activision` keys
+- [ ] Resolution and widescreen
 - [ ] Joystick, wheel and modern gamepad input
-- [ ] Multiplayer: DirectPlay is an optional feature on Windows 10 and 11
-- [ ] Saves and settings living under Program Files (VirtualStore)
+- [ ] Find the install (GOG, Steam, CD, this pack) and tell I'76 apart from Nitro
 
 ## Building
 
