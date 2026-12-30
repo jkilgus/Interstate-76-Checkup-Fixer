@@ -88,3 +88,15 @@ The road is drawn by the loop at `0x494590`, one quad at a time, from the road s
 
 `tools/patch_nitro_road.py` sets both (default 480 and 1800). Build ROAD = TEX3 + this; not play-tested.
 Things to watch: shimmer on the lane stripes, and road showing through hills far away.
+
+## Why the ROAD patch showed nothing on dirt roads (2026-12-30)
+
+James ran the ROAD builds twice and the road looked the same. The road texture table at 0x5006a0 holds 3 road types with 20 texture indices each (10 used nearer than the 60.0 switch, 10 beyond it). Only type 0 has two different sets; types 1 and 2 list the same five textures in both halves. So on those roads, including the dirt road in his screenshot, the 60.0 switch changes nothing. The patch still moves the 450.0 draw cut-off, and it is harmless, but it is not the cause of the shade band.
+
+Also ruled out: the per-vertex distance shade used by roads and terrain, `clamp(z * 0.000417 + 0.75, 0.75, 1.0)` (slope at [0x618000], base at [0x617ffc]). It is a smooth ramp over 600 units.
+
+## Lead: hard mipmap steps in the Glide layer
+
+zglide.dll's init (0x10001dbc-0x10001dd7) calls `grTexMipMapMode(tmu, mode, FXFALSE)` with mode = GR_MIPMAP_NEAREST when its flag at 0x1001ee68 is set, else GR_MIPMAP_DISABLE. LOD blending is never on and zglide does not import grTexLodBiasValue. Each texture therefore drops to its next smaller mip level along a hard line at a fixed distance, which is what a shade band on the road and ground looks like.
+
+Test: dgVoodoo.conf `[Glide] DisableMipmapping = true` (launcher name with NOMIP). At 2880x2160 most textures are magnified, so running without mipmaps may simply look better; the risk is shimmer in the far distance. A proper fix would be LOD blending or a LOD bias in zglide.
