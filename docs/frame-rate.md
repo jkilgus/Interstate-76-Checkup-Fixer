@@ -65,4 +65,21 @@ Frame cap: `nitpatch.dll` float at file `0x1A54`. 30 FPS = `89 88 08 3D`, 40 = `
 60 = `89 88 88 3C`. Note the Detours hook on `0x4a2d40` covers its first 7 bytes only, so the
 patched call at `0x4a2d47` is left alone.
 
-Status: CLOCK build with 20 / 30 / 60 FPS launchers sent to the PC; not play-tested yet.
+### First 60 FPS play test (2026-12-30)
+
+James on CLOCK + 60 FPS cap: "a revelation", very smooth, plays fine. Measured over the run: 60.0 FPS
+held, dt a steady 16.6 ms (stock at 20 FPS: 47 / 62 ms alternating), game time 1.00 s per second,
+cloud drift -0.0200 per second, the same as stock at 20 FPS.
+
+Per-frame leftovers he spotted at 60, and what they were:
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Camera pans too fast on held keys | `0x441110`: a held key builds a velocity scaled by dt, then the axis moves by that velocity once per frame (`0x441225`, `0x44129a`). Also hits keyboard steering, throttle, zoom. | `keyramp` at `0x4c0518` scales the step by dt / 0.05 (CLOCK2) |
+| Death camera spins about 3x too fast | Tracking camera `0x434cd0` (twin `0x435330`) turns by `track_yaw_delta` / `track_pitch_delta` degrees per frame; death sets yaw delta 8 at `0x4460e0` | `trackscale` at `0x4c0534` on the four `fmul [0x4c2098]` (CLOCK3) |
+| Mission title card before the intro is shorter | counts frames somewhere | not found yet |
+| Shading on the car's sides changes in steps while turning | unknown: few shade levels, or lighting recomputed on a timer | not looked at yet |
+
+Still to try at 60: mortars and cluster bombs, flamethrower, jumps, AI driving, wheel wobble.
+
+Status: CLOCK3 sent to the PC, not play-tested yet.

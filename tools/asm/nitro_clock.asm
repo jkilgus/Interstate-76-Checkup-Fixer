@@ -91,3 +91,10 @@ keyramp:                            ; held-key axis ramp: value += velocity * dt
     mov edx, [esi+0x1c]
     add edx, ecx
     ret
+
+align 4
+trackscale:                         ; tracking camera pitch/yaw rate: degrees per 0.05 s, not per frame
+    fmul dword [0x4c2098]
+    fmul dword [RAWDT]
+    fmul dword [K20]
+    ret

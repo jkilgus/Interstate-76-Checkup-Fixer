@@ -21,6 +21,10 @@ tools no longer line up afterwards.
    a velocity builds up scaled by frame time, but the axis then moved by that
    velocity once per FRAME. Both adds (0x441225, 0x44129a) now go through
    keyramp, which scales the step by frame time / 0.05 s.
+6. The tracking camera (0x434cd0 and its twin 0x435330) turned by
+   track_pitch_delta / track_yaw_delta DEGREES PER FRAME. The death camera
+   sets yaw delta 8 (0x4460e0), so it spun at 160 deg/s at 20 FPS and
+   480 deg/s at 60. The four multiplies go through trackscale.
 
 usage: patch_nitro_clock.py nitro.exe out.exe
 """
@@ -36,6 +40,7 @@ TICK = 0x4C0400
 CLOUD = 0x4C049F
 K_UNIT = 0x4C04B8
 KEYRAMP = 0x4C0518
+TRACKSCALE = 0x4C0534
 
 def rel32(src_va, dst_va):
     return struct.pack("<i", dst_va - (src_va + 5))
@@ -92,6 +97,11 @@ def main():
     for va in (0x441225, 0x44129A):
         put(data, va - TEXT_DELTA, bytes.fromhex("8b561c8b0803d1"),
             b"\xe8" + rel32(va, KEYRAMP) + b"\x90\x90", "key ramp step through the cave")
+
+    # 6. tracking / death camera turn rate
+    for va in (0x434D50, 0x434D9C, 0x435367, 0x4353B3):
+        put(data, va - TEXT_DELTA, bytes.fromhex("d80d98204c00"),
+            b"\xe8" + rel32(va, TRACKSCALE) + b"\x90", "tracking camera rate through the cave")
 
     open(sys.argv[2], "wb").write(data)
 
