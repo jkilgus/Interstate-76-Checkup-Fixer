@@ -28,3 +28,42 @@ Glide only has fixed modes, all 4:3 or 5:4 except 856x480. Two routes: (a) 856x4
 - Cause: the per-frame LockDisplay wrapper 0x493990 builds the frame surface with height 480 and clip rectangle 0,0,639,479. RES1024B patches those three constants: the picture fills the whole frame, and the cockpit dashboard, HUD and the in-mission options menu draw crisp and laid out across the full 1024 width. James: "The dashboard looks very good." So the engine's 2D scales by itself once it knows the real size.
 - Leftover in RES1024B: thin dark lines along the old 640x480 right and bottom edges. That is the game's own screen border, routine 0x491e70 (called from 0x430e27), which draws lines from float coordinates 640/480/639/479. RES1024C patches those 12 floats.
 - RES1600 = the same 32 edits for 1600x1200 with zglide byte 0x0E. Untested at the time of writing.
+
+## Results, 2026-12-30
+
+- 1024x768 and 1600x1200 both work. Two more groups of constants were needed
+  beyond the first 17 edits, and `patch_nitro_res.py` now has all 32:
+  - the per-frame frame-buffer lock wrapper at 0x493990 builds the frame surface
+    with height 480 and clip 0,0,639,479; left alone, the 3D sits in a 640x480
+    corner of the bigger frame;
+  - the screen border lines drawn by 0x491e70 use float 640/480/639/479; left
+    alone, a thin black outline stays at the old picture size.
+- The dashboard, HUD and the in-mission options menu scale by themselves
+  (2D is laid out in 640x480 units and multiplied by width/640 and height/480:
+  see 0x46e2d7, 0x4a02a8, 0x4a37f6).
+- Played at 1600x1200 on a 4K screen: full frame, about 60 fps, clean exit.
+  This is the highest entry in the game's mode table and the highest size Glide
+  has a name for.
+- The main menus are a separate DirectDraw 640x480 system and are unchanged.
+
+## Widescreen (experimental): `tools/patch_nitro_wide.py`
+
+Glide has no wide screen sizes worth using, and the game writes its 2D straight
+into the Glide frame buffer, so the game keeps a 4:3 frame and the wrapper
+stretches it (dgVoodoo `ScalingMode = stretched`, `[Glide] Resolution` = the
+screen's own size). The cameras are widened to cancel the stretch.
+
+- Every camera is built by 0x469dd0(out, surface, fov, aspect, far, near):
+  fov is clamped to 45..135 degrees, `tan(fov/2)` goes to camera+0x2c and the
+  aspect number to camera+0x30. 0x469fb0 then sets
+  `focal_x = (W/2) * zoom / tan(fov/2)` (camera+8) and
+  `focal_y = -aspect * focal_x` (camera+0xc), and 0x46a0e0 derives the frustum
+  planes from those.
+- The main view (0x434af0) asks for fov 90 degrees and
+  aspect = (clip height * 4) / (clip width * 3), which is 1.0 on a 4:3 screen.
+- The patch hooks 0x469ed3 and multiplies both `tan(fov/2)` and the aspect by
+  K = screen aspect / (4/3) (1.3333 for 16:9). Vertical field of view stays,
+  horizontal grows from 90 to 106 degrees.
+- Not corrected: 2D written into the frame buffer (HUD text, radar) comes out K
+  times too wide. Candidates for a fix are the 1/640 scale constants above.
+- Needs the clock patch's code cave (routine at 0x4c0700), so apply it last.
