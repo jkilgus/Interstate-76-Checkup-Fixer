@@ -98,3 +98,30 @@ trackscale:                         ; tracking camera pitch/yaw rate: degrees pe
     fmul dword [RAWDT]
     fmul dword [K20]
     ret
+
+align 4
+k_idle: dd 0.075
+flamegate:                          ; flamethrower tick 0x42b460, per active flamer: esi = flamer, edi = 0
+    cmp dword [esi+0x10], edi       ; a shot landed on this flamer this frame?
+    je .idle
+    mov dword [esi+0x20], edi       ; +0x20 is a spare field: seconds since the last shot
+.skip:
+    add esp, 4
+    jmp 0x42b575                    ; keep the flame as it is
+.idle:
+    cmp dword [esi+0x20], 0x3e4ccccd ; garbage or over 0.2 s: start again
+    jbe .ok
+    mov dword [esi+0x20], edi
+.ok:
+    fld dword [esi+0x20]
+    fadd dword [RAWDT]
+    fcom dword [k_idle]
+    fnstsw ax
+    test ah, 1
+    jz .retract
+    fstp dword [esi+0x20]
+    jmp .skip
+.retract:
+    fsub dword [0x4c1e54]           ; one retract step (2 segments) per 0.05 s, as at 20 FPS
+    fstp dword [esi+0x20]
+    ret

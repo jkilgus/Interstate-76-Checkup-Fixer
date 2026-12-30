@@ -77,9 +77,18 @@ Per-frame leftovers he spotted at 60, and what they were:
 |---|---|---|
 | Camera pans too fast on held keys | `0x441110`: a held key builds a velocity scaled by dt, then the axis moves by that velocity once per frame (`0x441225`, `0x44129a`). Also hits keyboard steering, throttle, zoom. | `keyramp` at `0x4c0518` scales the step by dt / 0.05 (CLOCK2) |
 | Death camera spins about 3x too fast | Tracking camera `0x434cd0` (twin `0x435330`) turns by `track_yaw_delta` / `track_pitch_delta` degrees per frame; death sets yaw delta 8 at `0x4460e0` | `trackscale` at `0x4c0534` on the four `fmul [0x4c2098]` (CLOCK3) |
-| Mission title card before the intro is shorter | counts frames somewhere | not found yet |
+| Flamethrower shows no flame at all | Shots come on the weapon's reload timer (`0x4b2000`, time-based) and each shot adds one flame segment (`0x42b260`, max 19). The per-frame tick `0x42b460` removes two segments on any frame without a shot. At 20 FPS a shot lands every frame; at 60 every third, so the flame never forms. | `flamegate` at `0x4c054c`: retract only after 0.075 s without a shot, then once per 0.05 s (CLOCK4) |
+| Mortar "blew up on the ground right behind me" (rear mount) | unknown; not yet compared against 20 FPS | open |
+| Mission title card before the intro is shorter | not the mission scripts: `startTimer` / `timeGreater` use mission time `[0x5b22dc]`, and scripted camera moves (`0x4a09f0`, `0x4a0d70`) use frame time | not found yet |
 | Shading on the car's sides changes in steps while turning | unknown: few shade levels, or lighting recomputed on a timer | not looked at yet |
 
 Still to try at 60: mortars and cluster bombs, flamethrower, jumps, AI driving, wheel wobble.
 
-Status: CLOCK3 sent to the PC, not play-tested yet.
+CLOCK3 play test: camera keys, death camera and steering confirmed fixed by James; big jumps fine.
+
+Known leftover in the flamethrower: damage per frame is `ftol(damage * difficulty * dt)` with a minimum
+of 1 (`0x42b9c4`), so a weak flamer can do up to 3x damage per second at 60 FPS. The same ray function
+(`0x4205e0`) also sets where the flame is cut short, so it has to run every frame; the fix is to pass the
+right amount, not to skip it. Not done yet.
+
+Status: CLOCK4 sent to the PC, not play-tested yet.

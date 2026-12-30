@@ -74,3 +74,17 @@ ground rings are further out but still there. Two leftovers:
    in use as shipped. A real fix means turning that on and clearing depth every frame, which is
    `zglide.dll` work. The sliding texture is likely the same family (non-flat quads drawn as fans,
    re-cut when clipped).
+
+## Road shade band and road cut-off (found 2026-12-30)
+
+The road is drawn by the loop at `0x494590`, one quad at a time, from the road segment list
+(`0x5e5008`). Per quad it takes the view depth of the midpoint:
+
+- depth > **450.0** (`0x4c4f68`): the quad is skipped. Beyond that you see only the road painted into
+  the terrain texture, which is the blocky pavement in the distance.
+- depth < **60.0** (`0x4c4f6c`): the quad uses the 10 near road textures of its road type, otherwise
+  the 10 far ones (table `0x5006a0`, 20 per road type). The far set is a different shade. That is the
+  band across the road, and why TEX2 / TEX3 never moved it.
+
+`tools/patch_nitro_road.py` sets both (default 480 and 1800). Build ROAD = TEX3 + this; not play-tested.
+Things to watch: shimmer on the lane stripes, and road showing through hills far away.

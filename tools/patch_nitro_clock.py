@@ -25,6 +25,12 @@ tools no longer line up afterwards.
    track_pitch_delta / track_yaw_delta DEGREES PER FRAME. The death camera
    sets yaw delta 8 (0x4460e0), so it spun at 160 deg/s at 20 FPS and
    480 deg/s at 60. The four multiplies go through trackscale.
+7. Flamethrower. Shots come on the weapon's reload timer (0x4b2000), and each
+   shot adds one flame segment (0x42b260). The per-frame tick (0x42b460)
+   takes two segments away on any frame without a shot. At 20 FPS a shot
+   lands every frame; at 60 it lands every third, so the flame never forms.
+   flamegate makes the retract wait for 0.075 s without a shot, then step
+   once per 0.05 s.
 
 usage: patch_nitro_clock.py nitro.exe out.exe
 """
@@ -41,6 +47,7 @@ CLOUD = 0x4C049F
 K_UNIT = 0x4C04B8
 KEYRAMP = 0x4C0518
 TRACKSCALE = 0x4C0534
+FLAMEGATE = 0x4C054C
 
 def rel32(src_va, dst_va):
     return struct.pack("<i", dst_va - (src_va + 5))
@@ -102,6 +109,10 @@ def main():
     for va in (0x434D50, 0x434D9C, 0x435367, 0x4353B3):
         put(data, va - TEXT_DELTA, bytes.fromhex("d80d98204c00"),
             b"\xe8" + rel32(va, TRACKSCALE) + b"\x90", "tracking camera rate through the cave")
+
+    # 7. flamethrower retract by time since the last shot
+    put(data, 0x42B47B - TEXT_DELTA, bytes.fromhex("397e100f85f1000000"),
+        b"\xe8" + rel32(0x42B47B, FLAMEGATE) + b"\x90" * 4, "flamethrower retract through the cave")
 
     open(sys.argv[2], "wb").write(data)
 
