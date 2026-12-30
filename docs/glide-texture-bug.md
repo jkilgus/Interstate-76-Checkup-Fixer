@@ -158,11 +158,42 @@ with `VideoCard = other_greater`.
 
 ## Watching it live
 
-`tools/zgwatch` reads a running `nitro.exe` (read only) and logs the state of the cache every
-5 seconds, plus events when a cache entry no longer matches the game's texture at that address
-(stale size, renamed, duplicate key, overlap, table full).
+`tools/zgwatch` reads a running `nitro.exe` (read only). Three modes:
 
 ```
 dotnet build tools/zgwatch -c Release
-zgwatch [logdir] [--once] [--interval ms]
+zgwatch [logdir] [--once] [--interval ms]    cache state every 5 seconds, plus events
+zgwatch [logdir] --dump                      one pass over every cached texture
+zgwatch [logdir] --trace                     what the game asks the renderer to draw, per second
 ```
+
+- Default: logs the state of the cache every 5 seconds, plus events (duplicate key, overlap,
+  table full). Its "ghost" count is not a fault count: only about 60 of the cached textures
+  are in the game's named texture cache (64x64 `*.vqm`). The rest, about 260 in a mission, are
+  unnamed textures in another game heap, and they show up as ghosts.
+- `--dump`: for each cache entry, checks that the game's 8-bit pixels at that address still
+  map consistently onto the 16-bit copy the renderer uploaded. A mismatch means the renderer
+  holds an old picture for that address.
+- `--trace`: samples the renderer about 2000 times a second and logs, each second, the share of
+  each colour-combine mode (`[0x1001fd2c]`, one per polygon type) and of each bound texture
+  (`[0x1001ee60]`), and every 2 seconds runs the `--dump` check on the whole cache.
+
+### What the checks found on 2026-12-30 (patched DLL, 64 MB TMU)
+
+- A dump during a long-view mission: 326 cached textures, all 326 matched the game's pixels.
+- The tracer ran through 19 game sessions (about 10:45 AM to 12:37 PM). Two mismatches:
+  - A 256x128 texture bound for under a second at mission start, then freed by the game and
+    its memory reused. The renderer kept the old copy for a minute, until the next menu flush.
+    It did not show among the bound textures again. This is the remaining hole: unnamed
+    textures are never reported to the renderer when freed (state 11/12 only cover the named
+    cache), so if the game put a new texture of the same size at that exact address the old
+    picture would be drawn. Not seen happening. The original DLL has the same hole.
+  - A 256x64 texture that differed in one check and matched 2 seconds later: the game was
+    repainting it between two `UpdateTexture` calls.
+- Flat or smeared ground at long view distance and LOD is a different bug, in `nitro.exe`
+  itself (the terrain point buffer overflows), not in the renderer. See
+  `tools/patch_nitro_vtx.py`.
+- The game never turns on the renderer's depth buffer: both `FirstDevice` call sites in
+  `nitro.exe` (0x4929c1, 0x49383f) pass device flags 0x300, so the depth block at 0x10001dea
+  (flag bit 0) and the fog block at 0x10001e1d (bit 1) are skipped. Glide mode draws in the
+  game's own sorted polygon order.

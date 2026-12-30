@@ -4,22 +4,26 @@
 // to a cause. Addresses are for nitro.exe 1,071,104 bytes (2019 pack) and zglide.dll
 // 132,608 bytes (original or patched).
 //
-// usage: zgwatch [logdir] [--once] [--interval ms]
+// usage: zgwatch [logdir] [--once] [--interval ms] [--dump]
+//   --dump: one pass listing every cache entry, checked against the game's pixels at that address
+//   --trace: every second, which textures were bound and which draw modes were active (sampled about 2000 times a second)
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
 
 string logDir = ".";
-bool once = false;
+bool once = false, dump = false, trace = false;
 int interval = 250;
 for (int i = 0; i < args.Length; i++)
 {
     if (args[i] == "--once") once = true;
+    else if (args[i] == "--dump") dump = true;
+    else if (args[i] == "--trace") trace = true;
     else if (args[i] == "--interval") interval = int.Parse(args[++i]);
     else logDir = args[i];
 }
 Directory.CreateDirectory(logDir);
-string logPath = Path.Combine(logDir, $"zgwatch-{DateTime.Now:yyyyMMdd-HHmmss}.log");
+string logPath = Path.Combine(logDir, $"{(args.Contains("--trace") ? "zgtrace" : args.Contains("--dump") ? "zgdump" : "zgwatch")}-{DateTime.Now:yyyyMMdd-HHmmss}.log");
 using var log = new StreamWriter(logPath) { AutoFlush = true };
 void Log(string s) { var line = $"{DateTime.Now:HH:mm:ss.fff} {s}"; log.WriteLine(line); Console.WriteLine(line); }
 
@@ -69,6 +73,141 @@ static int TexBytes(int small, int large, int aspect, int fmt)
     return (total + 7) & ~7;
 }
 
+// Entries whose converted copy no longer matches the game's pixels at that address (see --dump). Returns one line each.
+List<string> StaleEntries()
+{
+    var res = new List<string>();
+    uint list = Z(0x1001fd4c); if (list == 0) return res;
+    var lh = Rd(list, 12); int count = BitConverter.ToInt32(lh, 4); uint arr = BitConverter.ToUInt32(lh, 8);
+    if (count <= 0 || count > 65536) return res;
+    var ptrs = Rd(arr, count * 4);
+    for (int i = 0; i < count; i++)
+    {
+        var eb = Rd(BitConverter.ToUInt32(ptrs, i * 4), 0x30);
+        uint key = BitConverter.ToUInt32(eb, 4), data = BitConverter.ToUInt32(eb, 0x18), addr = BitConverter.ToUInt32(eb, 0x1c);
+        int fmt = BitConverter.ToInt32(eb, 0x14), w = BitConverter.ToInt32(eb, 0x24), hgt = BitConverter.ToInt32(eb, 0x28), n = w * hgt;
+        if (key == 0 || w <= 0 || hgt <= 0 || w > 256 || hgt > 256 || fmt < 8) continue;
+        var px = new byte[n]; var cv = new byte[n * 2];
+        if (!Native.ReadProcessMemory(h, (IntPtr)key, px, n, out _)) { res.Add($"key {key:X8} {w}x{hgt} card {addr:X6}: game memory gone"); continue; }
+        if (!Native.ReadProcessMemory(h, (IntPtr)data, cv, n * 2, out _)) continue;
+        var map = new int[256]; Array.Fill(map, -1); int bad = 0;
+        for (int p = 0; p < n; p++) { int word = cv[p * 2] | cv[p * 2 + 1] << 8; if (map[px[p]] < 0) map[px[p]] = word; else if (map[px[p]] != word) bad++; }
+        if (bad * 50 > n) res.Add($"key {key:X8} {w}x{hgt} card {addr:X6}: {bad * 100 / n}% of pixels differ from the upload");
+    }
+    return res;
+}
+if (dump)
+{
+    // One pass over the cache. For each entry compare zglide's converted copy with the pixels the game has at that
+    // address NOW: each 8-bit game pixel value must always turn into the same 16-bit value. If not, the game has put
+    // a different picture at that address since the upload and zglide is drawing the old one.
+    uint list = Z(0x1001fd4c);
+    if (list == 0) { Log("texture cache not created"); return 0; }
+    var lh = Rd(list, 12);
+    int count = BitConverter.ToInt32(lh, 4); uint arr = BitConverter.ToUInt32(lh, 8), frame = Z(0x1001f738);
+    var names = new Dictionary<uint, (string name, int refs, int fl)>();
+    var bk = Rd(0x52fc70 - 0x400000 + nbase, 109 * 4);
+    for (int b = 0; b < 109; b++)
+    {
+        uint node = BitConverter.ToUInt32(bk, b * 4);
+        for (int guard = 0; node != 0 && guard < 5000; guard++)
+        {
+            var nb = Rd(node, 0x24);
+            string name = Encoding.ASCII.GetString(nb, 0, 16); int z = name.IndexOf('\0'); if (z >= 0) name = name[..z];
+            uint obj = BitConverter.ToUInt32(nb, 0x10);
+            if (obj != 0) names[obj + 8] = (name, BitConverter.ToUInt16(nb, 0x14), BitConverter.ToUInt16(nb, 0x16));
+            node = BitConverter.ToUInt32(nb, 0x20);
+        }
+    }
+    Log($"frame {frame}, {count} entries, bound key {Z(0x1001ee60):X8}, mip={Z(0x1001ee68)} pal8={Z(0x1001f754)} argb1555={Z(0x1001fd24)}, game heap handle {N(0x52fe28):X8}");
+    Log("key | size fmt lods | card addr | idle frames | game name refs/flags | header at key-8 | region base/size/state/type | verdict");
+    var ptrs = Rd(arr, count * 4);
+    int nOk = 0, nStale = 0, nGone = 0, nUnknown = 0;
+    var regions = new Dictionary<string, int>();
+    for (int i = 0; i < count; i++)
+    {
+        uint e = BitConverter.ToUInt32(ptrs, i * 4);
+        var eb = Rd(e, 0x30);
+        uint key = BitConverter.ToUInt32(eb, 4), data = BitConverter.ToUInt32(eb, 0x18), addr = BitConverter.ToUInt32(eb, 0x1c), stamp = BitConverter.ToUInt32(eb, 0x2c);
+        int small = BitConverter.ToInt32(eb, 8), large = BitConverter.ToInt32(eb, 0xc), fmt = BitConverter.ToInt32(eb, 0x14);
+        int w = BitConverter.ToInt32(eb, 0x24), hgt = BitConverter.ToInt32(eb, 0x28);
+        string reg = "?";
+        if (Native.VirtualQueryEx(h, (IntPtr)key, out var mbi, (IntPtr)Marshal.SizeOf<Native.MBI>()) != IntPtr.Zero)
+            reg = $"{(ulong)mbi.AllocationBase:X8}/{(ulong)mbi.RegionSize:X}/{(mbi.State == 0x1000 ? "commit" : mbi.State == 0x2000 ? "reserve" : "free")}/{(mbi.Type == 0x20000 ? "private" : mbi.Type == 0x40000 ? "mapped" : mbi.Type == 0x1000000 ? "image" : "-")}";
+        string ab = reg.Split('/')[0]; regions[ab] = regions.GetValueOrDefault(ab) + 1;
+        string gname = names.TryGetValue(key, out var g) ? $"'{g.name}' {g.refs}/{g.fl}" : "-";
+        var hdr = new byte[8]; bool hdrOk = Native.ReadProcessMemory(h, (IntPtr)(key - 8), hdr, 8, out _);
+        string hs = hdrOk ? $"{BitConverter.ToInt32(hdr, 0)}x{BitConverter.ToInt32(hdr, 4) & 0x1fffffff}" : "unreadable";
+        string verdict;
+        int n = w * hgt;
+        var px = new byte[Math.Max(n, 1)]; var cv = new byte[Math.Max(n * 2, 2)];
+        if (w <= 0 || hgt <= 0 || w > 256 || hgt > 256) { verdict = "odd size"; nUnknown++; }
+        else if (!Native.ReadProcessMemory(h, (IntPtr)key, px, n, out _)) { verdict = "GAME MEMORY GONE"; nGone++; }
+        else if (!Native.ReadProcessMemory(h, (IntPtr)data, cv, fmt >= 8 ? n * 2 : n, out _)) { verdict = "no converted copy"; nUnknown++; }
+        else
+        {
+            int bad = 0;
+            if (fmt >= 8)
+            {
+                var map = new int[256]; Array.Fill(map, -1);
+                for (int p = 0; p < n; p++) { int word = cv[p * 2] | cv[p * 2 + 1] << 8; if (map[px[p]] < 0) map[px[p]] = word; else if (map[px[p]] != word) bad++; }
+            }
+            else for (int p = 0; p < n; p++) if (px[p] != cv[p]) bad++;
+            if (bad * 50 > n) { verdict = $"STALE ({bad * 100 / n}% of pixels differ)"; nStale++; } else { verdict = bad == 0 ? "ok" : $"ok ({bad} px differ)"; nOk++; }
+        }
+        Log($"{key:X8} | {w}x{hgt} f{fmt} {large}-{small} | {addr:X6} | {frame - stamp} | {gname} | {hs} | {reg} | {verdict}");
+    }
+    Log($"summary: {nOk} ok, {nStale} STALE, {nGone} game memory gone, {nUnknown} unknown. keys by allocation base: " + string.Join(", ", regions.OrderByDescending(r => r.Value).Select(r => $"{r.Key} x{r.Value}")));
+    return 0;
+}
+if (trace)
+{
+    // Samples two renderer globals as fast as is cheap: the key of the texture bound last ([0x1001ee60]) and the id of
+    // the colour-combine mode set last ([0x1001fd2c], one id per polygon type the game sends). Each second it logs how
+    // the samples were shared out. If the ground goes flat on screen and the ground texture's key drops out of this
+    // list, the game stopped asking for it; if the key is still there, the fault is on the drawing side.
+    try { Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.BelowNormal; } catch { }
+    Log("columns: frame | samples | modes id:share% | state flags | textures bound this second: count, then key(size name) share% for the top 8");
+    var buf = new byte[0xED0];
+    var info = new Dictionary<uint, string>();
+    uint lastF = 0; int tick = 0;
+    while (!proc.HasExited)
+    {
+        var keys = new Dictionary<uint, int>(); var modes = new Dictionary<uint, int>(); int n = 0; uint flags = 0;
+        var t0 = Stopwatch.GetTimestamp();
+        while (Stopwatch.GetElapsedTime(t0).TotalMilliseconds < 1000)
+        {
+            for (int k = 0; k < 16; k++)
+            {
+                if (!Native.ReadProcessMemory(h, (IntPtr)(0x1001ee60 - 0x10000000 + zbase), buf, buf.Length, out _)) continue;
+                uint key = BitConverter.ToUInt32(buf, 0), mode = BitConverter.ToUInt32(buf, 0xECC);
+                flags = BitConverter.ToUInt32(buf, 0x890);   // [0x1001f6f0]
+                keys[key] = keys.GetValueOrDefault(key) + 1; modes[mode] = modes.GetValueOrDefault(mode) + 1; n++;
+            }
+            Thread.Sleep(0);
+        }
+        try
+        {
+            uint list = Z(0x1001fd4c), frame = Z(0x1001f738);
+            if (list == 0 || n == 0) { Thread.Sleep(500); continue; }
+            if (frame == lastF) { lastF = frame; continue; }      // paused or in a menu: nothing drawn
+            lastF = frame;
+            foreach (var key in keys.Keys.Where(k => k != 0 && !info.ContainsKey(k)).ToList())
+            {
+                var hd = Rd(key - 8, 8); int w = BitConverter.ToInt32(hd, 0), hg = BitConverter.ToInt32(hd, 4) & 0x1fffffff;
+                info[key] = (w > 0 && w <= 512 && hg > 0 && hg <= 512) ? $"{w}x{hg}" : "?";
+            }
+            string ms = string.Join(" ", modes.OrderBy(m => m.Key).Select(m => $"{m.Key}:{m.Value * 100.0 / n:0.#}"));
+            string ks = string.Join(" ", keys.OrderByDescending(k => k.Value).Take(8).Select(k => $"{k.Key:X8}({(k.Key == 0 ? "none" : info[k.Key])}) {k.Value * 100.0 / n:0.#}"));
+            Log($"f{frame} | {n} | {ms} | {flags:X} | {keys.Count}: {ks}");
+            if (++tick % 2 == 0) { var st = StaleEntries(); if (st.Count > 0) { Log($"  STALE entries: {st.Count}"); foreach (var s in st.Take(12)) Log("    " + s); } }
+            if (info.Count > 20000) info.Clear();
+        }
+        catch (Exception ex) { Log("read error: " + ex.Message); }
+    }
+    Log("game exited");
+    return 0;
+}
 // what the game called each texture key the first time we saw it in zglide's cache
 var firstName = new Dictionary<uint, (string name, uint data, uint entry)>();
 var reported = new HashSet<string>();
@@ -191,6 +330,8 @@ static class Native
     [DllImport("kernel32", CharSet = CharSet.Unicode)] static extern bool Module32FirstW(IntPtr snap, ref MODULEENTRY32W me);
     [DllImport("kernel32", CharSet = CharSet.Unicode)] static extern bool Module32NextW(IntPtr snap, ref MODULEENTRY32W me);
     [DllImport("kernel32")] static extern bool CloseHandle(IntPtr h);
+    [DllImport("kernel32", SetLastError = true)] public static extern IntPtr VirtualQueryEx(IntPtr h, IntPtr addr, out MBI mbi, IntPtr len);
+    [StructLayout(LayoutKind.Sequential)] public struct MBI { public IntPtr BaseAddress, AllocationBase; public uint AllocationProtect; public uint pad1; public IntPtr RegionSize; public uint State, Protect, Type, pad2; }
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     struct MODULEENTRY32W
