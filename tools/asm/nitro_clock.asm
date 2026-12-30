@@ -125,3 +125,39 @@ flamegate:                          ; flamethrower tick 0x42b460, per active fla
     fsub dword [0x4c1e54]           ; one retract step (2 segments) per 0.05 s, as at 20 FPS
     fstp dword [esi+0x20]
     ret
+
+align 4
+fps20:                              ; AI speed controller 0x4057c0: wanted acceleration = speed error * FPS.
+    fld dword [K20]                 ; Pin it to the 20 FPS value so the computer driver keeps its stock gain.
+    ret
+
+align 4
+mortaim:                            ; mortar shell 0x4a4a60, in flight: ebp = shell, [esp+0x24] = this frame's move
+    fld dword [esp+0x188]           ; the update's dt argument
+    fmul dword [K20]                ; k = dt / 0.05
+    fld dword [esp+0x24]
+    fmul st0, st0
+    fld dword [esp+0x28]
+    fmul st0, st0
+    faddp st1, st0
+    fld dword [esp+0x2c]
+    fmul st0, st0
+    faddp st1, st0
+    fsqrt                           ; |move|, k
+    fld1
+    fsub st0, st2                   ; 1-k, |move|, k
+    fmulp st1, st0                  ; m = |move| * (1-k), k
+%assign i 0
+%rep 3
+    fld dword [esp+0x24+i*4]
+    fmul st0, st2
+    fld dword [ebp+0x30+i*4]        ; current forward axis
+    fmul st0, st2
+    faddp st1, st0
+    fstp dword [esp+0x24+i*4]       ; aim = move*k + forward*|move|*(1-k)
+%assign i i+1
+%endrep
+    fstp st0
+    fstp st0
+    lea eax, [esp+0x104]            ; the instruction this call replaced
+    ret

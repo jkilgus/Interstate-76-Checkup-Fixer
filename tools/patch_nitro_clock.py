@@ -48,6 +48,8 @@ K_UNIT = 0x4C04B8
 KEYRAMP = 0x4C0518
 TRACKSCALE = 0x4C0534
 FLAMEGATE = 0x4C054C
+FPS20 = 0x4C0590
+MORTAIM = 0x4C0598
 
 def rel32(src_va, dst_va):
     return struct.pack("<i", dst_va - (src_va + 5))
@@ -113,6 +115,15 @@ def main():
     # 7. flamethrower retract by time since the last shot
     put(data, 0x42B47B - TEXT_DELTA, bytes.fromhex("397e100f85f1000000"),
         b"\xe8" + rel32(0x42B47B, FLAMEGATE) + b"\x90" * 4, "flamethrower retract through the cave")
+
+    # 8. computer driver's speed controller: gain was (speed error * FPS)
+    for va, old in ((0x405815, "e8b6d30900"), (0x40588D, "e83ed30900")):
+        put(data, va - TEXT_DELTA, bytes.fromhex(old),
+            b"\xe8" + rel32(va, FPS20), "AI throttle gain pinned to its 20 FPS value")
+
+    # 9. mortar shell (ordnance type 22): turn toward the line of travel by dt / 0.05 of the angle
+    put(data, 0x4A4FFB - TEXT_DELTA, bytes.fromhex("8d842400010000"),
+        b"\xe8" + rel32(0x4A4FFB, MORTAIM) + b"\x90\x90", "mortar shell re-aim through the cave")
 
     open(sys.argv[2], "wb").write(data)
 

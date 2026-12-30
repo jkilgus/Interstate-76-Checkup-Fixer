@@ -92,3 +92,17 @@ of 1 (`0x42b9c4`), so a weak flamer can do up to 3x damage per second at 60 FPS.
 right amount, not to skip it. Not done yet.
 
 Status: CLOCK4 sent to the PC, not play-tested yet.
+
+## CLOCK5: mortar arc and the computer driver (2026-12-30)
+
+CLOCK4 play test: flamethrower works at 60 (19 segments, same as 20 FPS). The flame bend James half remembered is not real: he compared and it looks the same at both rates.
+
+**Mortar shell = ordnance type 22, update 0x4a4a60.** Measured on the PC at 20 and 60 FPS: speed (about 88/s), life and the local vertical velocity (drops 37.9/s) are all dt-correct, yet flight was 0.30-0.35 s / range 29-34 at 20 and 0.25 s / range 22 at 60. Cause: the shell keeps its velocity in its own frame (data+0x14..0x1c), gravity is added in world space, the result is turned back into the shell frame with the old matrix, and then the matrix is re-aimed along the frame's line of travel (0x4a4ffb, look-along builder 0x49bb90). So the built-up downward speed stays in the shell frame and tips the nose by atan(vy/vz) again every frame. The pitch rate goes with frames, not seconds: the nose-over is 3x faster at 60. A simulation of that model gives 0.35 s / 30 at 20 FPS and 0.23 s / 20 at 60, matching the measurement.
+
+Fix (cave `mortaim` 0x4c0598, called from 0x4a4ffb): aim along `move * k + forward * |move| * (1 - k)` with k = dt / 0.05, so the nose turns the same angle per second as it did at 20 FPS. In the simulation 30, 60 and 144 FPS land within a few percent of the 20 FPS arc. Other ordnance types with gravity use the same re-aim pattern (callers of 0x49bb90 in 0x4a4000-0x4ab200) and are not patched yet.
+
+**Computer driver.** James: in the mission intro, when the car drives itself, it accelerates too hard at 60. The AI speed controller 0x4057c0 computes wanted acceleration = (target speed - speed) * FPS (FPS accessor 0x4a2bd0 at 0x40588d; the type 9 branch at 0x405815 does the same), then turns that into throttle. Three times the gain at 60. Both calls now go to cave `fps20` 0x4c0590, which returns 20.0. The other users of the FPS accessor (0x4010d8, 0x4032c5, 0x4049ff, 0x404a1b, 0x4078a0, 0x4078bc, 0x420642, 0x420966, 0x420df6) multiply a per-frame length by FPS to hand a speed to code that multiplies by dt again, so they are correct as they are and must not be pinned.
+
+The scripted driving queue (script actions around 0x410c60-0x411060, car control fields at car data +0xe0 steer, +0xe4 throttle/brake, +0xe8 direction, +0xf0 handbrake) was looked at and is not the cause.
+
+Still open: explosion animation speed at 60, flamer damage rate, flame texture animation, homing missile steering, title card timer, car body shading steps.
