@@ -32,12 +32,15 @@ ring by FACTOR^2 and divides the tolerance by FACTOR^2, so the rings sit FACTOR 
 |---|---|---|---|
 | x2 | 160 | 1/2306 | `38ab2842...afd4` |
 | x4 | 640 | 1/9225 | `8a55fc70...ac5a` |
+| x8 | 2560 | 1/36900 | see script output |
 
 Risks to watch: triangle count grows with FACTOR^2, the terrain code uses signed 16-bit
 vertex indices (`movsx` at `0x4961c5`) and a per-frame bump arena (`0x60b660`), and nothing
 checks either for overflow. x2 should be well inside the limits; x4 is the stress test.
 
-Status: built, **not play-tested**.
+Status: **x4 play-tested by James on 2026-12-29 (Glide, B2 launcher): "looked so much better", no crash.**
+It does bring on the Glide texture corruption sooner (more terrain textures in view), see
+[glide-texture-bug.md](glide-texture-bug.md). x2 and x8 not tested yet.
 
 ## 2. View distance
 

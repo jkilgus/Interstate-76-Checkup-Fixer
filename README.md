@@ -30,7 +30,7 @@ Starting point is the patched Nitro pack, see [docs/nitro-inventory.md](docs/nit
 - [ ] Music: still CD audio, so no disc means no funk. Needs tracks plus a CD-audio emulator
 - [ ] `servers.dat` still points at dead Activision servers
 - [ ] Hardcoded `C:\I76Nitro` in shortcuts and `A3D.reg`; missing `HKLM\SOFTWARE\Activision` keys
-- [~] Terrain pop-in: detail-ring values found and patch variants built (x2, x4), needs a play test.
+- [x] Terrain pop-in: detail-ring patch works, x4 play-tested and looks much better (x8 to try).
       See [docs/terrain-popin.md](docs/terrain-popin.md)
 - [x] Crash between missions: none in testing with dgVoodoo2
 - [x] Native 4:3 at high res (2880x2160) with 8x MSAA / 16x anisotropic
