@@ -17,7 +17,12 @@ Pieces, applied in this order whatever order you write them in:
     TEXn     ground texture bands 2^n times further out      patch_nitro_ground.py --tex n
     SCRUB2   scrub brush 5x5 tiles, twice as far             patch_nitro_ground.py --scrub
     ROAD     road drawn out to 1800 instead of 450           patch_nitro_road.py
-    CLOCKn   precise clock + per-second fixes (always LAST)  patch_nitro_clock.py
+    CLOCKn   precise clock + per-second fixes                patch_nitro_clock.py
+    RESnnnn  real internal resolution in Glide (RES1024,     patch_nitro_res.py
+             RES1600; needs the matching zglide copy)
+    WIDE169B widescreen, HUD as a centred 4:3 block (after   patch_nitro_wide.py
+             CLOCK and RES; needs patch_zglide_screen.py)
+    WIDE169  first widescreen experiment (stretch only)      patch_nitro_wide.py --stretch-only
 
 CLOCK is the first clock patch, CLOCK2 to CLOCK4 the later rounds kept in
 clock_history/, and CLOCK5 (or any higher number) the current patch_nitro_clock.py.
@@ -52,6 +57,10 @@ def steps_for(name):
             want["VTX" if part.startswith("VTX") else part] = part
         elif re.fullmatch(r"CLOCK\d*", part):
             want["CLOCK"] = part
+        elif re.fullmatch(r"RES(800|1024|1280|1600)C?", part):
+            want["RES"] = re.sub(r"\D", "", part)
+        elif re.fullmatch(r"WIDE(\d+)(9|10)B?", part):
+            want["WIDE"] = part
         else:
             sys.exit("don't know the piece %r" % part)
     s = []
@@ -78,6 +87,12 @@ def steps_for(name):
         n = want["CLOCK"][5:] or "1"
         old = os.path.join("clock_history", "clock" + n, "patch_nitro_clock.py")
         s.append((old if os.path.exists(os.path.join(HERE, old)) else "patch_nitro_clock.py", []))
+    if "RES" in want:
+        w = int(want["RES"])
+        s.append(("patch_nitro_res.py", [str(w), str({800: 600, 1024: 768, 1280: 1024, 1600: 1200}[w])]))
+    if "WIDE" in want:
+        m = re.fullmatch(r"WIDE(\d+)(9|10)(B?)", want["WIDE"])
+        s.append(("patch_nitro_wide.py", [m.group(1), m.group(2)] + ([] if m.group(3) else ["--stretch-only"])))
     return s
 
 
