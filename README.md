@@ -32,7 +32,7 @@ Starting point is the patched Nitro pack, see [docs/nitro-inventory.md](docs/nit
 - [ ] Hardcoded `C:\I76Nitro` in shortcuts and `A3D.reg`; missing `HKLM\SOFTWARE\Activision` keys
 - [x] Terrain pop-in: detail-ring patch works, x4 play-tested and looks much better (x8 to try).
 - [x] Vehicle and shadow pop-in: x4 patch play-tested, on par with the terrain ([docs/object-popin.md](docs/object-popin.md)).
-- [x] View distance: x2 play-tested clean in Glide and hides the far pop-in. Going further ran into a 4,500 terrain vertex ceiling in the game (texture coordinates get overwritten); `tools/patch_nitro_vtx.py` lifts it, play test pending ([docs/view-distance.md](docs/view-distance.md)).
+- [x] View distance: x2 play-tested clean in Glide and hides the far pop-in. Going further ran into a 4,500 terrain vertex ceiling in the game (texture coordinates get overwritten); `tools/patch_nitro_vtx.py` lifts it, play-tested clean at 8x rings + 2x view ([docs/view-distance.md](docs/view-distance.md)).
       See [docs/terrain-popin.md](docs/terrain-popin.md)
 - [x] Crash between missions: none in testing with dgVoodoo2
 - [x] Native 4:3 at high res (2880x2160) with 8x MSAA / 16x anisotropic

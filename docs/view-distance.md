@@ -155,4 +155,15 @@ Each array now holds 32,768 vertices, which is all the game's signed 16-bit vert
 widened. The arena and queue were at about 80% in the LOD8 + VIEW2 run, so they are doubled too;
 depth nodes point at queue entries with full 32-bit pointers, so the bigger queue is safe.
 
-Status: built, not play-tested yet.
+Status: play-tested by James on 2026-12-30 with LOD8 + OBJ4 + VIEW2 + MEM + VTX
+(`nitro.lod8obj4view2memvtx.exe`, SHA-256 `c920ac18...2b18`), the combination that was broken from
+the first frame without it. Clean, no flat ground, no sky glitch.
+
+### Going wider: `--wide`
+
+`patch_nitro_vtx.py --wide` reads the vertex indices unsigned (`movsx` to `movzx` at 21 places), so
+each array holds 65,536 vertices (block 0x180000, texture coordinates at +0xC0000), and gives the
+terrain arena and polygon queue 4 MB each and the depth nodes 1 MB. The `movsx` at `0x496846` is
+left alone: that word is a signed map coordinate in a 0x1C-byte quad record, not a vertex index.
+The 12-byte records walked by `0x497240` / `0x497280` are edge-split trees (two vertex indices and
+two child pointers). Built as LOD8 + OBJ8 + VIEW4 and LOD8 + OBJ8 + VIEW2; not play-tested yet.
