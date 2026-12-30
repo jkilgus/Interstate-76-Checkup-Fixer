@@ -32,6 +32,8 @@ Starting point is the patched Nitro pack, see [docs/nitro-inventory.md](docs/nit
 - [ ] Hardcoded `C:\I76Nitro` in shortcuts and `A3D.reg`; missing `HKLM\SOFTWARE\Activision` keys
 - [ ] Terrain pop-in: max out Terrain Detail / Terrain Resolution / Visibility Range by default,
       then dig into the hardcoded terrain LOD distances in `nitro.exe` if that's not enough
+- [ ] Crash between missions (old fix was Windows 95 compat mode)
+- [ ] Native 4:3 at high res (1440x1080, 2880x2160) plus MSAA / anisotropic in dgVoodoo2
 - [ ] Resolution and widescreen
 - [ ] Joystick, wheel and modern gamepad input
 - [ ] Find the install (GOG, Steam, CD, this pack) and tell I'76 apart from Nitro
