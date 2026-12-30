@@ -109,3 +109,50 @@ pages on demand up to the reserve. Measured in a running LOD8 game:
 | `[0x5fb4e8]` depth nodes | 0x1F400 | 0x40000 | |
 
 The four regions sit back to back in memory, so running off the end of one lands in the next.
+
+
+## The real limit: 4,500 terrain vertices (2026-12-30, found after the LOD8 + VIEW2 run)
+
+LOD8 + VIEW2 (`nitro.lod8obj4view2mem.exe`) was wrong from the first frame of the mission while
+`zglide.dll`'s texture cache sat calm (190 of 1024 entries, no flush). The cause is in the game:
+
+- The terrain code (`0x4959d0` setup, `0x4961b0` recursion) numbers its vertices with the counter
+  `[0x5fb5cc]`, reset each frame. Nothing checks it.
+- Vertex positions go to `[0x653fa0] + i*12` (x, y, z floats).
+- Their texture coordinates go to `[0x653f6c] + i*12` (u, v), written at `0x495c0a`, `0x49697b`,
+  `0x496cd7` and read back when polygons are emitted (`0x497335`, `0x4974fa`).
+- `0x431c22` sets `[0x653f6c] = [0x653fa0] + 0xD2F0`, which is 4,500 vertices into the SAME block.
+
+So vertex 4,500 and up are written on top of the texture coordinates of vertex 0 and up. The
+polygons are still sent textured, with world positions where u and v should be, which is the flat
+colour with smeared strips. Stock settings stay under 4,500; longer rings and view distance don't.
+
+How the runs line up (terrain arena records, 12 bytes each, run about 4.3 per vertex):
+
+| Run | Arena records, peak | Est. vertices | Seen |
+|---|---|---|---|
+| LOD4 + VIEW2 | 18,841 | about 4,400 | clean (just under) |
+| plain LOD8 | 23,558 during the glitch | 5,000 to 5,400 (block had grown to 0x1D000) | 5 s glitch |
+| LOD8 + VIEW2 | 21,758 to 34,630 | 5,000 to 8,000 | broken from the start |
+
+The earlier guesses in this file (texture heap, polygon queue, signed 16-bit overflow at 32,767,
+"new car spawn") were wrong or only coincided with the busy stretch. The vertex count itself has
+not been sampled yet; the estimates above come from the arena size and the committed block size.
+
+### The fix: `tools/patch_nitro_vtx.py`
+
+| File offset | Was | Now | What |
+|---|---|---|---|
+| 0x30FF5 | `68 00 00 04 00` | `68 00 00 0C 00` | vertex block reserve 0xC0000 |
+| 0x30FFA | `68 E0 A5 01 00` | `68 00 00 0C 00` | commit it all up front |
+| 0x31022 | `05 F0 D2 00 00` | `05 00 00 06 00` | texture coordinates at +0x60000 |
+| 0x3102C, 0x31031 | `68 00 00 08 00` | `68 00 00 10 00` | terrain arena 0x80000 to 0x100000 |
+| 0x97D60 | `68 00 00 04 00` | `68 00 00 10 00` | polygon queue reserve 0x100000 |
+| 0x97D65 | `68 50 A5 05 00` | `68 00 00 10 00` | polygon queue commit 0x100000 |
+
+Each array now holds 32,768 vertices, which is all the game's signed 16-bit vertex indices
+(`movsx` loads all through `0x4961b0` to `0x4972ac`) can address. Past that needs the indices
+widened. The arena and queue were at about 80% in the LOD8 + VIEW2 run, so they are doubled too;
+depth nodes point at queue entries with full 32-bit pointers, so the bigger queue is safe.
+
+Status: built, not play-tested yet.
