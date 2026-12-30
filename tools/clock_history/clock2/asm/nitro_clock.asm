@@ -1,0 +1,93 @@
+bits 32
+org 0x4c0400
+%define GetModuleHandleA 0x4c1118
+%define GetProcAddress   0x4c1138
+%define RAWDT            0x503fd0
+%define K005             0x4c1e54
+%define K20              0x4c14ec
+; scratch in the zero tail of .data's last page
+%define qpc_fn   0x673e00
+%define divisor  0x673e04
+%define now      0x673e08
+%define freq     0x673e10
+
+tick:                               ; replaces GetTickCount in the frame timer
+    cmp dword [qpc_fn], 0
+    jne .have
+    call init
+.have:
+    push now
+    call dword [qpc_fn]
+    mov ecx, [divisor]
+    mov eax, [now+4]
+    xor edx, edx
+    div ecx
+    mov eax, [now]
+    div ecx                         ; eax = low 32 bits of QPC / divisor (1/8 ms units)
+    ret
+
+init:
+    push esi
+    push s_kernel
+    call dword [GetModuleHandleA]
+    mov esi, eax
+    push s_qpf
+    push esi
+    call dword [GetProcAddress]
+    push freq
+    call eax
+    mov eax, [freq]
+    xor edx, edx
+    mov ecx, 8000
+    div ecx
+    test eax, eax
+    jnz .ok
+    inc eax
+.ok:
+    mov [divisor], eax
+    push s_winmm
+    call dword [GetModuleHandleA]
+    test eax, eax
+    jz .skip
+    push s_tbp
+    push eax
+    call dword [GetProcAddress]
+    test eax, eax
+    jz .skip
+    push 1
+    call eax                        ; timeBeginPeriod(1)
+.skip:
+    push s_qpc
+    push esi
+    call dword [GetProcAddress]
+    mov [qpc_fn], eax
+    pop esi
+    ret
+
+cloud:                              ; cloud drift per second, not per frame
+    fxch st2
+    fdiv dword [RAWDT]
+    fmul dword [K005]
+    fstp dword [esp+0x10]
+    jmp 0x4345f3
+
+align 4
+k_unit:   dd 0.000125               ; seconds per tick unit
+s_kernel: db "KERNEL32.dll",0
+s_winmm:  db "WINMM.dll",0
+s_qpc:    db "QueryPerformanceCounter",0
+s_qpf:    db "QueryPerformanceFrequency",0
+s_tbp:    db "timeBeginPeriod",0
+
+; --- added after the first CLOCK build; appended so earlier addresses stay put ---
+align 4
+keyramp:                            ; held-key axis ramp: value += velocity * dt / 0.05
+    fild dword [eax]                ; eax -> velocity, esi -> axis record
+    fmul dword [RAWDT]
+    fmul dword [K20]
+    push eax
+    fistp dword [esp]
+    pop ecx
+    mov edx, [esi+0x1c]
+    add edx, ecx
+    ret
