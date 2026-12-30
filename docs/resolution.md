@@ -48,22 +48,51 @@ Glide only has fixed modes, all 4:3 or 5:4 except 856x480. Two routes: (a) 856x4
 
 ## Widescreen (experimental): `tools/patch_nitro_wide.py`
 
-Glide has no wide screen sizes worth using, and the game writes its 2D straight
-into the Glide frame buffer, so the game keeps a 4:3 frame and the wrapper
-stretches it (dgVoodoo `ScalingMode = stretched`, `[Glide] Resolution` = the
-screen's own size). The cameras are widened to cancel the stretch.
+Glide has no wide screen sizes worth using, and the game paints its 2D straight
+into the Glide frame buffer (the lock wrapper 0x493990 is a real `grLfbLock`
+every frame), so the game keeps a 4:3 frame and the wrapper stretches it:
+dgVoodoo `[Glide] Resolution` = the screen's own size with
+`ScalingMode = stretched_ar`. (Plain `stretched` hands scaling to the display
+and made dgVoodoo switch a 4K TV to 2560x1600.)
+
+How the engine's cameras work:
 
 - Every camera is built by 0x469dd0(out, surface, fov, aspect, far, near):
   fov is clamped to 45..135 degrees, `tan(fov/2)` goes to camera+0x2c and the
   aspect number to camera+0x30. 0x469fb0 then sets
   `focal_x = (W/2) * zoom / tan(fov/2)` (camera+8) and
-  `focal_y = -aspect * focal_x` (camera+0xc), and 0x46a0e0 derives the frustum
-  planes from those.
+  `focal_y = -aspect * focal_x` (camera+0xc), and 0x46a0e0 copies the surface's
+  clip rectangle to camera+0x1c..0x28 and derives the frustum planes from
+  (edge - centre) / focal.
 - The main view (0x434af0) asks for fov 90 degrees and
-  aspect = (clip height * 4) / (clip width * 3), which is 1.0 on a 4:3 screen.
-- The patch hooks 0x469ed3 and multiplies both `tan(fov/2)` and the aspect by
-  K = screen aspect / (4/3) (1.3333 for 16:9). Vertical field of view stays,
-  horizontal grows from 90 to 106 degrees.
-- Not corrected: 2D written into the frame buffer (HUD text, radar) comes out K
-  times too wide. Candidates for a fix are the 1/640 scale constants above.
-- Needs the clock patch's code cave (routine at 0x4c0700), so apply it last.
+  aspect = (clip height * 4) / (clip width * 3): the engine corrects for
+  non-square pixels by itself. The other cameras reuse the main camera's
+  aspect and surface.
+- A surface is 13 dwords: width, height (29-bit field), depth flag, sizes,
+  data pointer at +0x14, clip rectangle at +0x1c..0x28. There is no pitch
+  field: pitch = width.
+- The rear-view mirror is rendered in software into its own small surface and
+  blitted, which is why it looks chunky at any resolution.
+
+First experiment (`--stretch-only`): multiply `tan(fov/2)` and the aspect of
+every camera by K = screen aspect / (4/3) at 0x469ed3. The 3D came out right
+(wider view, round wheels) but all 2D was K times too wide (tall thin
+crosshair).
+
+Current design (default mode): tell the game its screen is only LW pixels wide
+inside the frame (1200 of 1600 for 16:9). The aspect formula above then gives
+4/3 without any camera patch.
+
+- Lock wrapper: the game gets a private LW x H buffer as its frame surface.
+  On unlock, every pixel that is not the key colour 0xF81F is copied to the
+  real frame buffer, MARGIN = (frame width - LW) / 2 columns to the right, and
+  reset to the key. The HUD becomes a centred 4:3 block with square pixels.
+- zglide.dll adds MARGIN to every X it hands to Glide. It already adds the
+  snap bias 786432.0 (a multiple of 4096, which the hardware drops) to X and Y
+  from one constant; the 11 X sites get their own constant 786432 + MARGIN.
+- Frustum builder hook (0x46a169): cameras on the frame surface get clip
+  x0 - MARGIN and x1 + MARGIN, so the 3D covers the whole frame.
+- The screen border lines (0x491e70) are switched off.
+
+Needs the clock patch's code cave (routines from 0x4c0740; source in
+`tools/asm/nitro_wide.asm`), so apply it last. Status: see the build history.
