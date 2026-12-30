@@ -49,3 +49,28 @@ backdrop, a keyed (cut-out) picture; multisampling doesn't smooth keyed edges. N
 
 Status: TEX2 + SCRUB2 and TEX3 + SCRUB2 variants built on top of LOD8 + OBJ8 + VIEW4 + MEM + VTX2;
 not play-tested yet.
+
+## Play test of TEX2 + SCRUB2 (2026-12-30) and what is left
+
+James: looks a lot better, nothing old came back, scrub now shows well ahead of where it did, the
+ground rings are further out but still there. Two leftovers:
+
+1. **The road's shade change did not move with TEX2.** So it is not the level picker at
+   `0x4973d0`. Not found yet. It is not the "node bigger than 8 cells" switch either: at LOD8 a
+   16-cell node can only be a leaf beyond about 800 cells.
+
+2. **Hill polygons popping and textures sliding at road cuts, 40 to 50 feet away.** Reading the
+   quadtree (`0x4961b0`): a node is a leaf when `dist^2 > size^2 * ring'`, always splits when
+   `2 * dist^2 < size^2 * ring'`, and in between splits on the height error at its edge midpoints
+   and centre (`[0x5fb5ac]`). `ring' = |cam[8]| * ring / (width / 2)`, about equal to the ring
+   value (2560 at LOD8), so everything within roughly 70 cells of the camera is already single
+   cells. This close-up popping is therefore not LOD. Best reading, not proven: the game has no
+   working depth buffer. It sorts polygons back to front into 4096 depth buckets by one depth per
+   polygon (`0x498dc0`, terrain uses the farthest vertex) and draws them in that order, so big
+   steep polygons next to flat ones swap order as the camera moves. `zglide.dll` has a W-buffer
+   mode behind bit 0 of its init flags (`0x10001dea`: `grDepthBufferMode(2)`,
+   `grDepthBufferFunction(3)`, `grDepthMask(1)`, one `grBufferClear` with depth 0xFFFF), but
+   `grBufferClear` has no other call site, so nothing clears depth per frame and the mode can't be
+   in use as shipped. A real fix means turning that on and clearing depth every frame, which is
+   `zglide.dll` work. The sliding texture is likely the same family (non-flat quads drawn as fans,
+   re-cut when clipped).
