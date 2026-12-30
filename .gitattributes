@@ -1,0 +1,5 @@
+*.bat text eol=crlf
+*.ico binary
+*.zfs binary
+*.wav binary
+*.ogg binary
