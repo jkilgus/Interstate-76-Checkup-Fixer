@@ -49,7 +49,21 @@ def main():
         (0x4937CC, d32(1280), d32(w * 2), "frame pitch in bytes (16 bit)"),
         (0x4937DC, d32(639), d32(w - 1), "clip right"),
         (0x4937E7, d32(479), d32(h - 1), "clip bottom"),
+        # per-frame LockDisplay wrapper 0x493990: frame surface height and clip rectangle
+        (0x4939D2, H, d32(h), "frame surface height"),
+        (0x4939F0, d32(479), d32(h - 1), "frame surface clip bottom"),
+        (0x4939F5, d32(639), d32(w - 1), "frame surface clip right"),
     ]
+    # screen border lines drawn by 0x491e70 (float vertices)
+    f32 = lambda v: struct.pack("<f", float(v))
+    for va in (0x491EDF, 0x491F28, 0x492045, 0x49209E):
+        edits.append((va, f32(640), f32(w), "border line x = width"))
+    for va in (0x491F30, 0x491F94, 0x4920A6, 0x49210A):
+        edits.append((va, f32(480), f32(h), "border line y = height"))
+    for va in (0x491FFC, 0x4920FF):
+        edits.append((va, f32(639), f32(w - 1), "border line x = width - 1"))
+    for va in (0x491E9E, 0x491EE7):
+        edits.append((va, f32(479), f32(h - 1), "border line y = height - 1"))
     for va, old, new, what in edits:
         off = va - TEXT_DELTA
         got = bytes(data[off:off + len(old)])
