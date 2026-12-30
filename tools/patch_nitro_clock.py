@@ -17,6 +17,10 @@ tools no longer line up afterwards.
    moves every 15.6 ms, so the game saw frame times of 47/62 ms at 20 FPS and
    0/15.6 ms above 64 FPS.
 4. The sky code at 0x4345ed jumps through cloud.
+5. Held keys ramp an axis (steering, throttle, camera pan, zoom) in 0x441110:
+   a velocity builds up scaled by frame time, but the axis then moved by that
+   velocity once per FRAME. Both adds (0x441225, 0x44129a) now go through
+   keyramp, which scales the step by frame time / 0.05 s.
 
 usage: patch_nitro_clock.py nitro.exe out.exe
 """
@@ -31,6 +35,7 @@ TEXT_DELTA = 0x400C00
 TICK = 0x4C0400
 CLOUD = 0x4C049F
 K_UNIT = 0x4C04B8
+KEYRAMP = 0x4C0518
 
 def rel32(src_va, dst_va):
     return struct.pack("<i", dst_va - (src_va + 5))
@@ -82,6 +87,11 @@ def main():
     # 4. clouds
     put(data, 0x4345ED - TEXT_DELTA, bytes.fromhex("d9cad95c2410"),
         b"\xe9" + rel32(0x4345ED, CLOUD) + b"\x90", "cloud drift through the cave")
+
+    # 5. held-key axis ramp
+    for va in (0x441225, 0x44129A):
+        put(data, va - TEXT_DELTA, bytes.fromhex("8b561c8b0803d1"),
+            b"\xe8" + rel32(va, KEYRAMP) + b"\x90\x90", "key ramp step through the cave")
 
     open(sys.argv[2], "wb").write(data)
 

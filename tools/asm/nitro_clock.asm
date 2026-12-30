@@ -4,6 +4,7 @@ org 0x4c0400
 %define GetProcAddress   0x4c1138
 %define RAWDT            0x503fd0
 %define K005             0x4c1e54
+%define K20              0x4c14ec
 ; scratch in the zero tail of .data's last page
 %define qpc_fn   0x673e00
 %define divisor  0x673e04
@@ -77,3 +78,16 @@ s_winmm:  db "WINMM.dll",0
 s_qpc:    db "QueryPerformanceCounter",0
 s_qpf:    db "QueryPerformanceFrequency",0
 s_tbp:    db "timeBeginPeriod",0
+
+; --- added after the first CLOCK build; appended so earlier addresses stay put ---
+align 4
+keyramp:                            ; held-key axis ramp: value += velocity * dt / 0.05
+    fild dword [eax]                ; eax -> velocity, esi -> axis record
+    fmul dword [RAWDT]
+    fmul dword [K20]
+    push eax
+    fistp dword [esp]
+    pop ecx
+    mov edx, [esi+0x1c]
+    add edx, ecx
+    ret
