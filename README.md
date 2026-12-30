@@ -30,8 +30,8 @@ Starting point is the patched Nitro pack, see [docs/nitro-inventory.md](docs/nit
 - [ ] Music: still CD audio, so no disc means no funk. Needs tracks plus a CD-audio emulator
 - [ ] `servers.dat` still points at dead Activision servers
 - [ ] Hardcoded `C:\I76Nitro` in shortcuts and `A3D.reg`; missing `HKLM\SOFTWARE\Activision` keys
-- [ ] Terrain pop-in: max out Terrain Detail / Terrain Resolution / Visibility Range by default,
-      then dig into the hardcoded terrain LOD distances in `nitro.exe` if that's not enough
+- [~] Terrain pop-in: detail-ring values found and patch variants built (x2, x4), needs a play test.
+      See [docs/terrain-popin.md](docs/terrain-popin.md)
 - [x] Crash between missions: none in testing with dgVoodoo2
 - [x] Native 4:3 at high res (2880x2160) with 8x MSAA / 16x anisotropic
 - [~] Menu mouse cursor big and ~1 fps under dgVoodoo2 (fake fullscreen + cursor scale fix, needs a check)
@@ -41,7 +41,7 @@ Starting point is the patched Nitro pack, see [docs/nitro-inventory.md](docs/nit
       registered, so the game ran the broken DirectSound fallback. Registered per-user: no loop in the first test
 - [~] Glide texture corruption ("tires in the sky"): allocator bug in `zglide.dll`, patch built,
       see [docs/glide-texture-bug.md](docs/glide-texture-bug.md). Needs a play test
-- [ ] Frame rate: low and choppy; physics likely tied to frame rate. Find the cap, see what can be raised safely
+- [ ] Frame rate: the 2019 patch caps it at 20 FPS on purpose. Plan in [docs/frame-rate.md](docs/frame-rate.md)
 - [ ] Jefferson Sovereign: wheels poke through the trunk/fenders in Glide (depth precision or model?)
 - [ ] Resolution and widescreen
 - [ ] Joystick, wheel and modern gamepad input
