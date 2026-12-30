@@ -32,6 +32,7 @@ Starting point is the patched Nitro pack, see [docs/nitro-inventory.md](docs/nit
 - [ ] Hardcoded `C:\I76Nitro` in shortcuts and `A3D.reg`; missing `HKLM\SOFTWARE\Activision` keys
 - [x] Terrain pop-in: detail-ring patch works, x4 play-tested and looks much better (x8 to try).
 - [~] Vehicle and shadow pop-in: patch built ([docs/object-popin.md](docs/object-popin.md)), needs a play test.
+- [~] View distance: per-map value found, x2 and x4 variants built ([docs/view-distance.md](docs/view-distance.md)), needs a play test.
       See [docs/terrain-popin.md](docs/terrain-popin.md)
 - [x] Crash between missions: none in testing with dgVoodoo2
 - [x] Native 4:3 at high res (2880x2160) with 8x MSAA / 16x anisotropic
