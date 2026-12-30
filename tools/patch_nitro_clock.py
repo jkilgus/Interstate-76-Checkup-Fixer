@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Give nitro.exe a precise frame clock and make the clouds drift per second.
+
+Apply this LAST: it grows .text by 0xC00 bytes, so every file offset from
+0xBF800 on (.rdata, .data, .rsrc) moves up by 0xC00 and the other patch_nitro_*
+tools no longer line up afterwards.
+
+1. .text raw size 0xBF400 -> 0xC0000 (3,072 new bytes at VA 0x4c0400..0x4c1000),
+   later sections' file pointers +0xC00.
+2. Code from tools/asm/nitro_clock.asm goes in at 0x4c0400:
+   - tick: QueryPerformanceCounter in 1/8 ms units (looked up with
+     GetProcAddress on first use; also calls timeBeginPeriod(1) so the frame
+     limiter's Sleep(1) is really about 1 ms).
+   - cloud: scales the per-frame cloud drift by frame time / 0.05 s.
+3. The frame timer (0x4a2d40) and its reset (0x4a2c50) call tick instead of
+   GetTickCount and multiply by 0.000125 instead of 0.001. GetTickCount only
+   moves every 15.6 ms, so the game saw frame times of 47/62 ms at 20 FPS and
+   0/15.6 ms above 64 FPS.
+4. The sky code at 0x4345ed jumps through cloud.
+
+usage: patch_nitro_clock.py nitro.exe out.exe
+"""
+import os
+import struct
+import sys
+
+GROW = 0xC00
+OLD_END = 0xBF800                      # file offset where .rdata starts
+CAVE_VA = 0x4C0400
+TEXT_DELTA = 0x400C00
+TICK = 0x4C0400
+CLOUD = 0x4C049F
+K_UNIT = 0x4C04B8
+
+def rel32(src_va, dst_va):
+    return struct.pack("<i", dst_va - (src_va + 5))
+
+
+def put(data, off, old, new, what):
+    got = bytes(data[off:off + len(old)])
+    if got != old:
+        sys.exit("0x%X: expected %s, found %s (%s)" % (off, old.hex(), got.hex(), what))
+    data[off:off + len(new)] = new
+    print("0x%05X  %s -> %s  %s" % (off, old.hex(), new.hex(), what))
+
+
+def main():
+    if len(sys.argv) != 3:
+        sys.exit(__doc__)
+    here = os.path.dirname(os.path.abspath(__file__))
+    cave = open(os.path.join(here, "asm", "nitro_clock.bin"), "rb").read()
+    data = bytearray(open(sys.argv[1], "rb").read())
+
+    pe = struct.unpack_from("<I", data, 0x3C)[0]
+    nsec = struct.unpack_from("<H", data, pe + 6)[0]
+    opt = struct.unpack_from("<H", data, pe + 20)[0]
+    sec = pe + 24 + opt
+    names = [bytes(data[sec + i * 40:sec + i * 40 + 8]).rstrip(b"\0") for i in range(nsec)]
+    if names[0] != b".text" or struct.unpack_from("<I", data, sec + 16)[0] != 0xBF400:
+        sys.exit("not an unexpanded nitro.exe (.text raw size is not 0xBF400)")
+
+    # 1. grow .text
+    data[OLD_END:OLD_END] = bytes(GROW)
+    struct.pack_into("<I", data, sec + 8, 0xC0000)      # VirtualSize
+    struct.pack_into("<I", data, sec + 16, 0xC0000)     # SizeOfRawData
+    for i in range(1, nsec):
+        p = sec + i * 40 + 20
+        struct.pack_into("<I", data, p, struct.unpack_from("<I", data, p)[0] + GROW)
+    print(".text grown by 0x%X; %s moved up" % (GROW, ", ".join(n.decode() for n in names[1:])))
+
+    # 2. cave
+    put(data, CAVE_VA - TEXT_DELTA, bytes(len(cave)), cave, "clock + cloud code (%d bytes)" % len(cave))
+
+    # 3. timer
+    for va in (0x4A2D47, 0x4A2C7D):
+        put(data, va - TEXT_DELTA, bytes.fromhex("ff151c114c00"),
+            b"\xe8" + rel32(va, TICK) + b"\x90", "GetTickCount -> tick")
+    for va in (0x4A2D5F, 0x4A2C96):
+        put(data, va - TEXT_DELTA, bytes.fromhex("d80d74514c00"),
+            b"\xd8\x0d" + struct.pack("<I", K_UNIT), "0.001 -> 0.000125 s per unit")
+
+    # 4. clouds
+    put(data, 0x4345ED - TEXT_DELTA, bytes.fromhex("d9cad95c2410"),
+        b"\xe9" + rel32(0x4345ED, CLOUD) + b"\x90", "cloud drift through the cave")
+
+    open(sys.argv[2], "wb").write(data)
+
+
+if __name__ == "__main__":
+    main()

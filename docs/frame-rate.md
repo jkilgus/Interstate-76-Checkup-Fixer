@@ -25,3 +25,44 @@ Ideas, none built yet:
    millisecond counter, and call `timeBeginPeriod(1)` so the limiter's `Sleep(1)` isn't
    rounded up to 15.6 ms. There's a 240-byte code cave in `nitpatch.dll` at `0x10002510`,
    and its DllMain already has the import page writable at `0x10001461`.
+
+
+## 2026-12-30: what is actually tied to the frame rate
+
+James's memory: past about 24 FPS the clouds race, and that was the tell that the whole engine was
+running fast. Community reports (GOG forum) at high frame rates: mortars and cluster bombs fall
+short, flamethrowers sputter, wheels wobble, Taurus can't drive straight, the mission 2 jumps fail;
+25 to 30 FPS is called safe.
+
+What the code does:
+
+- The simulation is NOT fixed-step. `0x4a2d40` computes `dt` (`[0x503fd0]`, seconds, clamped
+  0.001 to 0.2; game `dt` at `[0x503fc8]`, game time `[0x5b2338]`), and the rest of the game reads
+  it through accessors: `0x4a2bc0` dt (21 callers), `0x4a2cd0` raw dt (38), `0x4a2be0` game time
+  (68), `0x4a2bd0` fps (11), `0x4a2bf0` frame counter (5). `0x4a3000` / `0x4a3040` split a frame
+  into up to 20 sub-steps for physics.
+- The clock is `GetTickCount() & 0x7fffff` times 0.001, held in a float. GetTickCount moves in
+  15.6 ms steps. At 20 FPS dt alternates 47 and 62 ms. At 60 it alternates 15.6 and 31.2. Above
+  64 FPS most frames measure 0 and get clamped up to 0.001. That jitter, not the frame rate as
+  such, is a strong suspect for the wobble and the weapon ranges. Unproven until tested.
+- **Clouds are per frame.** The sky code at `0x4345d5` does
+  `offset = fmod(offset - k / d, 1.0)` for both cloud axes (`[0x529b20]`, `[0x529a98]`, doubles)
+  once per frame with no dt in it.
+
+### `tools/patch_nitro_clock.py` (apply last)
+
+- Grows `.text` by 0xC00 bytes (new space at VA `0x4c0400` to `0x4c1000`); `.rdata`, `.data` and
+  `.rsrc` move up 0xC00 in the file, so the other patch tools must run before this one.
+- `tick` at `0x4c0400` replaces the two GetTickCount calls in the timer (`0x4a2d47`, `0x4a2c7d`):
+  QueryPerformanceCounter divided down to 1/8 ms units, fetched with GetProcAddress on first use,
+  plus `timeBeginPeriod(1)` so the limiter's `Sleep(1)` is about 1 ms. The two `fmul 0.001` become
+  `fmul 0.000125` (`0x4c04b8`). The 23-bit mask now wraps every 17.5 minutes, which costs one
+  1 ms frame. Scratch variables sit at `0x673e00` to `0x673e17`, in the zero tail of `.data`.
+- `cloud` at `0x4c049f` scales the cloud drift by `dt / 0.05`, so 20 FPS looks as it does now.
+- Source in `tools/asm/nitro_clock.asm` (nasm), binary beside it.
+
+Frame cap: `nitpatch.dll` float at file `0x1A54`. 30 FPS = `89 88 08 3D`, 40 = `CD CC CC 3C`,
+60 = `89 88 88 3C`. Note the Detours hook on `0x4a2d40` covers its first 7 bytes only, so the
+patched call at `0x4a2d47` is left alone.
+
+Status: CLOCK build with 20 / 30 / 60 FPS launchers sent to the PC; not play-tested yet.
