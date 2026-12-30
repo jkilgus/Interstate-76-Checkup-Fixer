@@ -16,7 +16,8 @@ default mode (centred HUD, 3D over the whole frame):
   - the frustum builder (0x46a0e0) widens the clip rectangle of cameras on that
     surface by MARGIN = (frame width - LW) / 2 on each side;
   - zglide.dll must add MARGIN to every X it gives Glide (11 operands, printed
-    below), which also puts the game's centre column in the centre of the frame;
+    below), which also puts the game's centre column in the centre of the frame,
+    and its own polygon clipper must start MARGIN further left;
   - the screen border lines (0x491e70) are switched off.
 --stretch-only: the first experiment. Only multiplies tan(fov/2) and the aspect
   of every camera by K (hook at 0x469ed3). 3D is right, 2D comes out K too wide.
@@ -102,6 +103,9 @@ def centred(data, aspect):
     print("  file 0x%X: 00000000 -> %s   (X bias %g at VA 0x%X)" % (ZG_CONST_FILE, bias.hex(), 786432.0 + margin, ZG_CONST_VA))
     for va in ZG_X_OPERANDS:
         print("  file 0x%X: 34fd0110 -> %s" % (va - 0x10000C00, d32(ZG_CONST_VA).hex()))
+    # zglide's Render clips polygons itself against {0.5, W-1, H-1, 0.0} at 0x1001f740 (game coordinates,
+    # before the bias): the left edge has to move out by the margin or the left band stays empty
+    print("  file 0x110B: 0000003f -> %s   (clip left edge 0.5 -> %g)" % (struct.pack("<f", 0.5 - margin).hex(), 0.5 - margin))
 
 
 def main():
