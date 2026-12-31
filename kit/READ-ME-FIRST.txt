@@ -92,6 +92,7 @@ Credits
       https://github.com/jkilgus/Interstate-76-Checkup-Fixer     https://elchompo.com/i76
   Built on the 2019 Nitro patch by UCyborg (timing fix) and the community netcode work.
   Mirror fixes ported from the Interstate '76 Ultimate Patch by Andy (codingandy.com) and
-  i76-everywhere by James Valentine. Thanks to Interstate SeventyFix for the developer
-  names list. dgVoodoo2 by Dege. cnc-ddraw by FunkyFr3sh.
+  i76-everywhere by James Valentine. dgVoodoo2 by Dege. cnc-ddraw by FunkyFr3sh.
+  Thanks to Interstate SeventyFix for the original developer names research:
+      https://github.com/InterstateSeventyFix/I76-Symbol-Research
   MIT licence (kit\LICENSE.txt). Interstate '76 belongs to its owners; you need your own copy.

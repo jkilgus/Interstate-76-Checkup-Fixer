@@ -33,17 +33,24 @@ only; at 60 a frame never reaches the threshold.
 
 Nothing in the patch or its notes deals with the looping-sound bug.
 
-## Alpha-to-gold symbol list (Interstate SeventyFix)
+## Alpha-to-gold symbol research (Interstate SeventyFix)
 
-A CSV of about 2,500 original developer names for functions and variables. An early
-alpha build of the game (I76INT.EXE) still carries the names; they were matched by
-code to the retail ("gold") base-game exe, with both addresses, a C declaration and
-the matching evidence per row. 1,651 functions and 890 variables, nearly all marked
-trusted.
+**<https://github.com/InterstateSeventyFix/I76-Symbol-Research>**
 
-The addresses are for the base game, not nitro.exe. To use a name on Nitro, find the
-same code there first (constants, call structure). Groups that will help here: sound
-(StartEngineSound, StopEngineSound, SetSirenSound, UpdateSoundOrientation), menus
-(InitMenu, OpenMenu, CreateTextBitmap), DDraw_LockBuffer, the ZSORT routines.
+The original developers' own names for about 1,600 functions and 800 variables. The
+alpha builds of 10 February 1997 (I76INT.EXE and I76DBG.EXE) still carry debugging
+symbols; Interstate SeventyFix matched them by behaviour, constants, callers, data
+references and table positions to the same code in the Gold Edition v1.2 exe
+(I76.EXE). The repository holds the mapping table (`alpha_gold_symbols.csv`) and a guide
+with the SHA-256 of each exe. Only matches classed as trusted are in it; doubtful ones
+were left out on purpose.
 
-The list is its author's to publish, so it is not included in this repo.
+How we use it: the addresses are for the Gold base-game exe, not nitro.exe. To use a
+name on Nitro, find the same code there first (constants, call structure), then the name
+tells you what you are looking at. Groups that help here: sound (StartEngineSound,
+StopEngineSound, SetSirenSound, UpdateSoundOrientation), menus (InitMenu, OpenMenu,
+CreateTextBitmap), DDraw_LockBuffer, the ZSORT routines. It is also the map for porting
+these fixes to the base game.
+
+The table lives in its author's repository, linked above; it is not copied here. Send
+corrections to him, in the form his README asks for.

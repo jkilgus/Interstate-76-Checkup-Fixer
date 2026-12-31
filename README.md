@@ -71,6 +71,25 @@ against the .NET Framework 4.8 reference assemblies. Both land here as the code 
 | `tools/` | release build and helpers |
 | `test/` | tests that run under Mono on Linux |
 
+## Credits and related projects
+
+This is a community effort; other people's work on the game made ours faster and better.
+
+- **[I76-Symbol-Research](https://github.com/InterstateSeventyFix/I76-Symbol-Research)** by
+  Interstate SeventyFix: the original developers' names for about 1,600 functions and 800
+  variables, matched from the February 1997 alpha builds to the Gold Edition exe. Our
+  reference for finding our way around the engine ([docs/community-patches.md](docs/community-patches.md)).
+- **Interstate '76 Ultimate Patch** by Andy (codingandy.com): the two rear-view mirror fixes
+  were ported from it, and its music player is the plan for Nitro's CD music.
+- **[i76-everywhere](https://github.com/therealjkvalentine/i76-everywhere)** by James
+  Valentine: mirror distance and terrain fixes the Ultimate Patch builds on.
+- **The 2019 Nitro patch** by UCyborg (timing fix, `nitpatch.dll`) with netcode by Shane:
+  the starting point for everything here.
+- **[dgVoodoo2](https://github.com/dege-diosg/dgVoodoo2)** by Dege and
+  **[cnc-ddraw](https://github.com/FunkyFr3sh/cnc-ddraw)** by FunkyFr3sh: the wrappers that
+  put Glide, Direct3D and the menus on a modern PC.
+- Testing and direction: Chompo. Reverse engineering and code: Claude (Anthropic's AI).
+
 ## License
 
 MIT, see [LICENSE](LICENSE). Interstate '76 itself is not included and belongs to its owners.
