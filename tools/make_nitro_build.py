@@ -17,6 +17,8 @@ Pieces, applied in this order whatever order you write them in:
     TEXn     ground texture bands 2^n times further out      patch_nitro_ground.py --tex n
     SCRUB2   scrub brush 5x5 tiles, twice as far             patch_nitro_ground.py --scrub
     ROAD     road drawn out to 1800 instead of 450           patch_nitro_road.py
+    MIRROR   stopped cars show in the mirror; mirror sees    patch_nitro_mirror.py
+             1000 instead of 100
     CLOCKn   precise clock + per-second fixes                patch_nitro_clock.py
     RESnnnn  real internal resolution in Glide (RES1024,     patch_nitro_res.py
              RES1600; needs the matching zglide copy)
@@ -55,7 +57,7 @@ def steps_for(name):
         m = re.fullmatch(r"(LOD|OBJ|VIEW|TEX)(\d+)", part)
         if m:
             want[m.group(1)] = m.group(2)
-        elif part in ("MEM", "VTX", "VTX2", "SCRUB2", "ROAD"):
+        elif part in ("MEM", "VTX", "VTX2", "SCRUB2", "ROAD", "MIRROR"):
             want["VTX" if part.startswith("VTX") else part] = part
         elif re.fullmatch(r"CLOCK\d*", part):
             want["CLOCK"] = part
@@ -87,6 +89,8 @@ def steps_for(name):
         s.append(("patch_nitro_ground.py", g))
     if "ROAD" in want:
         s.append(("patch_nitro_road.py", []))
+    if "MIRROR" in want:
+        s.append(("patch_nitro_mirror.py", []))
     if "CLOCK" in want:
         n = want["CLOCK"][5:] or "1"
         old = os.path.join("clock_history", "clock" + n, "patch_nitro_clock.py")
