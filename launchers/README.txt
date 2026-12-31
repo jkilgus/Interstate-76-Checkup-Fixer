@@ -31,8 +31,10 @@ Best builds that have been play-tested (31 December 2026):
   Your own numbers: edit i76-settings.ini, run PLAY-custom-settings-glide-cncddraw-menus.bat
 Newest, waiting on its play test (adds the rear-view mirror fixes):
   B2-LOD8-OBJ8-VIEW4-MEM-VTX2-TEX3-SCRUB2-MIRROR-CLOCK5-RES1600-WIDE169C-FPS60-glide-cncddraw-menus.bat
-The launcher files for the builds from RES1600 on are being added; until they land,
-tools\make_nitro_build.py and docs\resolution.md say how each one is put together.
+The widescreen launchers swap in configs\dgVoodoo.conf.wide169 and the Direct3D one
+configs\dgVoodoo.conf.d3d1600 while the game runs, then put the normal one back; both
+files go in the game folder. docs\resolution.md says how the exe and DLL copies they
+name are built.
 
 Reading a launcher name
   A / B / B2 / B3  renderer: A = Direct3D via dgVoodoo2, B = Glide via dgVoodoo2,
