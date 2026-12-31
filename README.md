@@ -26,11 +26,13 @@ Starting point is the patched Nitro pack, see [docs/nitro-inventory.md](docs/nit
 - [x] Modern multiplayer networking with UPnP (already in the pack: `anet2.dll`)
 - [x] Palette bugs: garbled cutscenes and black home menu, the old "kill explorer.exe" bat.
       dgVoodoo2 fixes the menu and intro, see [docs/dgvoodoo-setup.md](docs/dgvoodoo-setup.md)
-- [ ] Renderer: D3D mode is DirectX 5 and fails on modern Windows; Glide needs nGlide
-- [ ] Music: still CD audio, so no disc means no funk. Needs tracks plus a CD-audio emulator
+- [x] Renderer: both work through dgVoodoo2. Glide is the main path; Direct3D (`-d3d`) runs too, at a real
+      1600x1200 since 2026-12-31 ([docs/resolution.md](docs/resolution.md))
+- [ ] Music: still CD audio, so no disc means no funk. Plan: the MP3 player from the community Ultimate Patch
+      ([docs/community-patches.md](docs/community-patches.md))
 - [ ] `servers.dat` still points at dead Activision servers
 - [ ] Hardcoded `C:\I76Nitro` in shortcuts and `A3D.reg`; missing `HKLM\SOFTWARE\Activision` keys
-- [x] Terrain pop-in: detail-ring patch works, x4 play-tested and looks much better (x8 to try).
+- [x] Terrain pop-in: detail-ring patch works, x8 play-tested.
 - [x] Vehicle and shadow pop-in: x4 patch play-tested, on par with the terrain ([docs/object-popin.md](docs/object-popin.md)).
 - [x] View distance: x2 play-tested clean in Glide and hides the far pop-in. Going further ran into a 4,500 terrain vertex ceiling in the game (texture coordinates get overwritten); `tools/patch_nitro_vtx.py` lifts it, play-tested clean at 8x rings + 2x view ([docs/view-distance.md](docs/view-distance.md)).
       See [docs/terrain-popin.md](docs/terrain-popin.md)
@@ -38,15 +40,19 @@ Starting point is the patched Nitro pack, see [docs/nitro-inventory.md](docs/nit
 - [x] Native 4:3 at high res (2880x2160) with 8x MSAA / 16x anisotropic
 - [~] Menu mouse cursor big and ~1 fps under dgVoodoo2 (fake fullscreen + cursor scale fix, needs a check)
 - [x] Glide mode via dgVoodoo2's own Glide wrapper, menus and cutscenes fine (nGlide still needs the bat)
-- [ ] Sound bug: last effect (hit / gun) loops ba-ba-bum while nothing else plays, stops on any new sound.
+- [~] Sound bug: last effect (hit / gun) loops ba-ba-bum while nothing else plays, stops on any new sound.
+      Came back once on 2026-12-31: tire-slide noise kept looping after Esc was pressed mid-slide. Open.
       Game uses DirectSound directly plus A3D through `dll\a3d.dll` (a3dx5). The A3D wrapper was never
       registered, so the game ran the broken DirectSound fallback. Registered per-user: no loop in the first test
 - [~] Glide texture corruption ("tires in the sky"): root cause found in `zglide.dll` (textures spill into a
       second texture unit that is never switched on, and freed textures are never forgotten). Patch built and
       harness-tested, see [docs/glide-texture-bug.md](docs/glide-texture-bug.md). Needs a play test
-- [ ] Frame rate: the 2019 patch caps it at 20 FPS on purpose. Plan in [docs/frame-rate.md](docs/frame-rate.md)
+- [x] Frame rate: 60 FPS play-tested, game speed taken off the frame rate ([docs/frame-rate.md](docs/frame-rate.md))
 - [ ] Jefferson Sovereign: wheels poke through the trunk/fenders in Glide (depth precision or model?)
-- [ ] Resolution and widescreen
+- [x] Resolution and widescreen: real 1600x1200 inside (dashboard and HUD sharp), true 16:9 with the HUD kept in
+      shape, Escape menu scaled to match; play-tested ([docs/resolution.md](docs/resolution.md))
+- [x] Settings file for the detail distances ([docs/settings.md](docs/settings.md))
+- [~] Rear-view mirror: stopped cars missing, short range. Patch built, waiting on a drive ([docs/mirror.md](docs/mirror.md))
 - [ ] Joystick, wheel and modern gamepad input
 - [ ] Find the install (GOG, Steam, CD, this pack) and tell I'76 apart from Nitro
 

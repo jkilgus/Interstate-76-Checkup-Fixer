@@ -21,10 +21,18 @@ Set up, on a COPY of your I76Nitro folder (never your real install):
   3. Double-click a launcher. In game: Options > Terrain Resolution = High,
      Visibility Range = highest.
 
-Best build that's been play-tested (30 December 2026):
-  B2-LOD8-OBJ8-VIEW4-MEM-VTX2-TEX3-SCRUB2-ROAD-CLOCK4-FPS60-glide-cncddraw-menus.bat
-Newest, waiting on its play test (adds the mortar arc and computer-driver fixes):
-  B2-LOD8-OBJ8-VIEW4-MEM-VTX2-TEX3-SCRUB2-ROAD-CLOCK5-FPS60-glide-cncddraw-menus.bat
+Best builds that have been play-tested (31 December 2026):
+  Glide, 16:9 widescreen, real 1600x1200, 60 FPS:
+    B2-LOD8-OBJ8-VIEW4-MEM-VTX2-TEX3-SCRUB2-CLOCK5-RES1600-WIDE169C-FPS60-glide-cncddraw-menus.bat
+  Glide, 4:3, real 1600x1200, 60 FPS:
+    B2-LOD8-OBJ8-VIEW4-MEM-VTX2-TEX3-SCRUB2-CLOCK5-RES1600-FPS60-glide-cncddraw-menus.bat
+  Direct3D, 4:3, real 1600x1200, 60 FPS:
+    A-LOD8-OBJ8-VIEW4-MEM-VTX2-TEX3-SCRUB2-CLOCK5-RES1600C-FPS60-d3d-dgVoodoo.bat
+  Your own numbers: edit i76-settings.ini, run PLAY-custom-settings-glide-cncddraw-menus.bat
+Newest, waiting on its play test (adds the rear-view mirror fixes):
+  B2-LOD8-OBJ8-VIEW4-MEM-VTX2-TEX3-SCRUB2-MIRROR-CLOCK5-RES1600-WIDE169C-FPS60-glide-cncddraw-menus.bat
+The launcher files for the builds from RES1600 on are being added; until they land,
+tools\make_nitro_build.py and docs\resolution.md say how each one is put together.
 
 Reading a launcher name
   A / B / B2 / B3  renderer: A = Direct3D via dgVoodoo2, B = Glide via dgVoodoo2,
@@ -39,6 +47,13 @@ Reading a launcher name
   SCRUB2  scrub brush drawn twice as far
   ROAD    paved road drawn to 1800 instead of 450
   CLOCKn  precise game clock and the per-frame bugs fixed by time (round n)
+  MIRROR  stopped cars show in the rear-view mirror, and it sees 1000 instead of 100
+  RESnnnn real internal resolution (RES1600 = 1600x1200) instead of 640x480 scaled up;
+          needs the matching zglide copy (tools\patch_zglide_screen.py). In Direct3D
+          launchers RES1600C = RES1600 plus the Direct3D mode and clip fixes
+          (patch_nitro_res_d3d.py, patch_zdx5draw_screen.py)
+  WIDE169B  16:9 widescreen: wider 3D view, HUD kept in shape as a centred 4:3 block
+  WIDE169C  the same, with the Escape menu drawn scaled and in shape
   NOMIP   test: dgVoodoo's Glide mipmapping off
   FPSn    frame cap (20 is the 2019 patch's own cap)
 
