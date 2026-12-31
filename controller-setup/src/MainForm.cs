@@ -35,7 +35,8 @@ namespace I76Pad
 
         TextBox folderBox;
         ComboBox devCombo, labelsCombo;
-        Label shiftLabel, banner, live, status;
+        Label shiftLabel, banner, live, status, devNote;
+        string curSig;
         Button bannerButton, adminButton;
         DataGridView grid;
         CheckBox sendBox;
@@ -160,6 +161,7 @@ namespace I76Pad
 
             var bottom = new TableLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, ColumnCount = 1, Padding = P(8, 4, 8, 8) };
             live = new Label { AutoSize = true, Font = new Font("Consolas", 9F), Margin = P(3, 4, 3, 4) };
+            devNote = new Label { AutoSize = true, MaximumSize = new Size(S(1000), 0), ForeColor = Color.FromArgb(170, 40, 0), Font = new Font(Font, FontStyle.Bold), Margin = P(3, 2, 3, 4), Visible = false };
             status = new Label { AutoSize = true, MaximumSize = new Size(S(1000), 0), Margin = P(3, 2, 3, 6) };
             var buttons = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, WrapContents = true };
             var save = new Button { Text = "Save to input.map", AutoSize = true, Font = new Font(Font, FontStyle.Bold) };
@@ -177,6 +179,7 @@ namespace I76Pad
             buttons.Controls.Add(restore);
             buttons.Controls.Add(sendBox);
             buttons.Controls.Add(adminButton);
+            bottom.Controls.Add(devNote);
             bottom.Controls.Add(live);
             bottom.Controls.Add(status);
             bottom.Controls.Add(buttons);
@@ -295,6 +298,12 @@ namespace I76Pad
             }
             devCombo.EndUpdate();
             cur = devices[Math.Max(0, st.Joystick - 1)];
+            if (cur.Signature != curSig)
+            {
+                // plugged in, unplugged, or switched mode (e.g. the Moga going to Xbox mode)
+                curSig = cur.Signature;
+                if (prof != null) { UpdateLabelsMode(); RefreshCells(); }
+            }
         }
 
         string OtherDevicesNote()
@@ -337,6 +346,19 @@ namespace I76Pad
             else if (st.Labels == "plain") xbox = false;
             else xbox = cur == null || !cur.Connected || cur.LooksLikeXbox(); // nothing plugged in: assume an Xbox-style pad
             UpdateShiftLabel();
+            UpdateDevNote();
+        }
+
+        void UpdateDevNote()
+        {
+            if (devNote == null) return;
+            string t = null;
+            if (cur != null && cur.IsMogaAndroidMode())
+                t = "Your MOGA is in Android mode. In this mode the game can't see the triggers at all, and \"Z / R axis\" are the right stick. " +
+                    "Fix: set its USB/BT switch to USB, plug it in by cable, then hold View + Menu (Back + Start) for 3 seconds until the light flashes 3 times. " +
+                    "It then works like an Xbox 360 pad, and this app will switch to Xbox names on its own.";
+            devNote.Text = t ?? "";
+            devNote.Visible = t != null;
         }
 
         // ------------------------------------------------------------ the grid
@@ -843,6 +865,7 @@ namespace I76Pad
         }
     }
 }
+
 
 
 

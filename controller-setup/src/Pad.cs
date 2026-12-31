@@ -1,4 +1,4 @@
-// Controller inputs, named the way input.map names them, plus friendly labels.
+﻿// Controller inputs, named the way input.map names them, plus friendly labels.
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -209,11 +209,25 @@ namespace I76Pad
             return s;
         }
 
+        // A PowerA MOGA in its Android ("D-input") mode: triggers are on the HID
+        // simulation page (gas/brake), which winmm and so the game never see, and
+        // Z / R are the right stick. Holding View + Menu for 3 s on USB switches it
+        // to Xbox ("X-input") mode, where it looks just like a 360 pad.
+        public bool IsMogaAndroidMode()
+        {
+            if (!Connected) return false;
+            bool moga = Caps.wMid == 0x24C6 || (Name ?? "").IndexOf("moga", StringComparison.OrdinalIgnoreCase) >= 0;
+            return moga && NumButtons != 10 && NumButtons != 11;
+        }
+
+        public string Signature { get { return Connected ? Name + "|" + NumButtons + "|" + Caps.wCaps + "|" + Caps.wPid : ""; } }
+
         public bool LooksLikeXbox()
         {
             string n = (Name ?? "").ToLowerInvariant();
-            if (n.Contains("xbox") || n.Contains("x-box") || n.Contains("xinput") || n.Contains("360") || n.Contains("moga")) return true;
+            if (n.Contains("xbox") || n.Contains("x-box") || n.Contains("xinput") || n.Contains("360")) return true;
             return Connected && (NumButtons == 10 || NumButtons == 11) && Native.XInputConnectedCount() > 0;
         }
     }
 }
+
