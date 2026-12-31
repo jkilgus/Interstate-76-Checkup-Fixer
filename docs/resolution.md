@@ -112,7 +112,7 @@ and `patch_zglide_screen.py zglide.dll zglide.wide169b.dll 1600 1200 16 9`.
 
 ## Direct3D (`nitro.exe -d3d`, zdx5draw.dll): `tools/patch_nitro_res_d3d.py` (experimental)
 
-Status 2026-12-31: patch built, not yet play-tested.
+Status 2026-12-31: the mode patch works (mission loads at 1600x1200 16 bit, 60 fps, no crash). The renderer's clip rectangle was still 640x480; that fix is built and waiting for a drive.
 
 Glide and Direct3D take different start-up routes in nitro.exe. Glide is start-up
 type 1 (0x493440): zglide opens the screen. Direct3D is type 0 (0x492a10): nitro.exe
@@ -143,3 +143,11 @@ searches at WxH. Build helper piece: `D3DRES` (e.g. `...-CLOCK5-RES1600-D3DRES`)
 The DirectDraw layer must offer WxH in 16 bit. With dgVoodoo, add
 `ExtraEnumeratedResolutions = 1600x1200` under `[DirectX]` to be sure; if the mode is
 missing the game falls back to 640x480 and the mismatch is back.
+
+First drive with the mode patch (2026-12-31): DirectDraw offered 1600x1200x16 and
+640x480x16, the game picked 1600x1200, 60 fps, no crash. But the picture was only the
+top left 640x480 of the 1600x1200 frame. Cause: zdx5draw.dll's two polygon clippers
+(0x10001600 and 0x10001fa0) start from a hard-coded rectangle
+{left 0, bottom 480.0, right 640.0, top 0} (floats at file 0xA25/0xA2C and
+0x13C5/0x13CC). `tools/patch_zdx5draw_screen.py in.dll out.dll W H` writes a copy with
+the right size; the launcher swaps the copy in for the run, like the zglide copies.
