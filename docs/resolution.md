@@ -154,7 +154,7 @@ the right size; the launcher swaps the copy in for the run, like the zglide copi
 
 ## Escape menu in widescreen: `patch_nitro_wide.py --menu` (build piece WIDE169C)
 
-Status 2026-12-31: built, emulator-checked, not yet driven.
+Status 2026-12-31: driven and confirmed ("escape looked good").
 
 The in-mission Escape menu ("Spanner's Cafe" ticket) is a fixed 296x425 picture.
 The menu code (draw at 0x49da00.., open at 0x49ca10) paints it with GDI into its own
