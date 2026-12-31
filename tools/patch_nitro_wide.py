@@ -71,7 +71,7 @@ def stretch_only(data, k):
     put(data, HOOK, bytes.fromhex("d944240cd8742410"), call(HOOK, CAVE, 3), "camera builder: tan and aspect * K")
 
 
-def centred(data, aspect):
+def centred(data, aspect, menu=False):
     fh = struct.unpack("<I", data[0x4939D2 - TEXT_DELTA:][:4])[0]
     fw = struct.unpack("<I", data[0x4939F5 - TEXT_DELTA:][:4])[0] + 1
     if (fw, fh) == (640, 480):
@@ -82,7 +82,8 @@ def centred(data, aspect):
         sys.exit("aspect out of range")
     with tempfile.TemporaryDirectory() as tmp:
         out, lst = os.path.join(tmp, "w.bin"), os.path.join(tmp, "w.lst")
-        subprocess.check_call(["nasm", "-f", "bin", "-DLW=%d" % lw, "-DFH=%d" % fh, "-DMARGIN=%d" % margin,
+        subprocess.check_call(["nasm", "-f", "bin"] + (["-DMENU"] if menu else []) +
+                              ["-DLW=%d" % lw, "-DFH=%d" % fh, "-DMARGIN=%d" % margin,
                                "-DMARGINF=%d.0" % margin, os.path.join(HERE, "asm", "nitro_wide.asm"),
                                "-o", out, "-l", lst])
         blob = open(out, "rb").read()
@@ -98,6 +99,10 @@ def centred(data, aspect):
     put(data, 0x493A40, bytes.fromhex("ff15ecb66000"), call(0x493A40, unlock, 1), "unlock: copy 2D into the frame")
     put(data, 0x46A169, bytes.fromhex("d87608d905f44c4c00"), call(0x46A169, cam, 4), "frustum: widen by the margin")
     put(data, 0x430E27, bytes.fromhex("e844100600"), b"\x90" * 5, "screen border lines off")
+    if menu:
+        munlock = CAVE + blob.index(bytes.fromhex("c7052c3e670001000000"))   # mov dword [menuflag], 1
+        put(data, 0x49DC1F, bytes.fromhex("ff15403f6500"), call(0x49DC1F, munlock, 1),
+            "Escape menu: unlock that draws the menu scaled, with square pixels")
     bias = struct.pack("<f", 786432.0 + margin)
     print("zglide.dll (image base 0x10000000, file offset = VA - 0x10000C00):")
     print("  file 0x%X: 00000000 -> %s   (X bias %g at VA 0x%X)" % (ZG_CONST_FILE, bias.hex(), 786432.0 + margin, ZG_CONST_VA))
@@ -120,7 +125,7 @@ def main():
             sys.exit("aspect out of range (the game clamps the field of view at 135 degrees)")
         stretch_only(data, k)
     else:
-        centred(data, aspect)
+        centred(data, aspect, "--menu" in sys.argv)
     open(dst, "wb").write(data)
 
 

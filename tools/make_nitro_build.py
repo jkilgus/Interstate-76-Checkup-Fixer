@@ -23,6 +23,7 @@ Pieces, applied in this order whatever order you write them in:
     D3DRES   the RES size in Direct3D too (after RESnnnn)    patch_nitro_res_d3d.py
     WIDE169B widescreen, HUD as a centred 4:3 block (after   patch_nitro_wide.py
              CLOCK and RES; needs patch_zglide_screen.py)
+    WIDE169C WIDE169B + Escape menu drawn scaled, in shape     patch_nitro_wide.py --menu
     WIDE169  first widescreen experiment (stretch only)      patch_nitro_wide.py --stretch-only
 
 CLOCK is the first clock patch, CLOCK2 to CLOCK4 the later rounds kept in
@@ -62,7 +63,7 @@ def steps_for(name):
             want["RES"] = re.sub(r"\D", "", part)
         elif part == "D3DRES":
             want["D3DRES"] = part
-        elif re.fullmatch(r"WIDE(\d+)(9|10)B?", part):
+        elif re.fullmatch(r"WIDE(\d+)(9|10)[BC]?", part):
             want["WIDE"] = part
         else:
             sys.exit("don't know the piece %r" % part)
@@ -99,8 +100,9 @@ def steps_for(name):
     elif "D3DRES" in want:
         sys.exit("D3DRES needs a RESnnnn piece")
     if "WIDE" in want:
-        m = re.fullmatch(r"WIDE(\d+)(9|10)(B?)", want["WIDE"])
-        s.append(("patch_nitro_wide.py", [m.group(1), m.group(2)] + ([] if m.group(3) else ["--stretch-only"])))
+        m = re.fullmatch(r"WIDE(\d+)(9|10)([BC]?)", want["WIDE"])
+        s.append(("patch_nitro_wide.py", [m.group(1), m.group(2)] +
+                  ({"": ["--stretch-only"], "B": [], "C": ["--menu"]}[m.group(3)])))
     return s
 
 

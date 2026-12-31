@@ -151,3 +151,27 @@ top left 640x480 of the 1600x1200 frame. Cause: zdx5draw.dll's two polygon clipp
 {left 0, bottom 480.0, right 640.0, top 0} (floats at file 0xA25/0xA2C and
 0x13C5/0x13CC). `tools/patch_zdx5draw_screen.py in.dll out.dll W H` writes a copy with
 the right size; the launcher swaps the copy in for the run, like the zglide copies.
+
+## Escape menu in widescreen: `patch_nitro_wide.py --menu` (build piece WIDE169C)
+
+Status 2026-12-31: built, emulator-checked, not yet driven.
+
+The in-mission Escape menu ("Spanner's Cafe" ticket) is a fixed 296x425 picture.
+The menu code (draw at 0x49da00.., open at 0x49ca10) paints it with GDI into its own
+surface (0x5fafcc, overlay 0x5fb000), centres it in the screen clip rectangle
+(rectangle kept at 0x5faf9c/a0/a4/a8, also used for the mouse hit test at 0x49e50c)
+and blits it 1:1 with 0x469680 inside its own lock/unlock. It never scales, so:
+
+- at 1600x1200 it is small (stock 640x480: 46% of the width; 1600: 18%),
+- in the widescreen build each game pixel is 2.4 x 1.8 screen pixels, so it is also
+  1.33x too wide. Measured on a 4K screen: 711x765 against 1332x1912 in stock.
+
+`--menu` replaces the menu's unlock call (0x49dc1f) with one that sets a flag; the
+widescreen unlock hook then draws the menu rectangle from the private 2D buffer into
+the frame scaled 2x across and 2*FW/LW down (2.667 for 16:9), centred, nearest
+neighbour, and wipes the 1:1 copy. Taller panels are scaled down to fit the frame
+height with the same shape. Result for 16:9: 592x1133 frame pixels = 1421x2039 on a
+4K screen, shape 0.70 like stock. Checked in an emulator (geometry, registers, buffer
+reset). Known gap: the mouse hit test still uses the unscaled rectangle (keyboard and
+pad are unaffected). The 4:3 RES1600 build has no private buffer, so its menu is
+still small; it needs its own scaled blit.
