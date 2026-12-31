@@ -112,7 +112,7 @@ and `patch_zglide_screen.py zglide.dll zglide.wide169b.dll 1600 1200 16 9`.
 
 ## Direct3D (`nitro.exe -d3d`, zdx5draw.dll): `tools/patch_nitro_res_d3d.py` (experimental)
 
-Status 2026-12-31: the mode patch works (mission loads at 1600x1200 16 bit, 60 fps, no crash). The renderer's clip rectangle was still 640x480; that fix is built and waiting for a drive.
+Status 2026-12-31: the mode patch works (mission loads at 1600x1200 16 bit, 60 fps, no crash). The renderer's clip rectangle was still 640x480; with that fixed too, Direct3D at 1600x1200 was driven and confirmed good the same day.
 
 Glide and Direct3D take different start-up routes in nitro.exe. Glide is start-up
 type 1 (0x493440): zglide opens the screen. Direct3D is type 0 (0x492a10): nitro.exe
