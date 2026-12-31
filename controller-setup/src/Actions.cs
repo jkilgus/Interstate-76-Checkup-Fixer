@@ -1,4 +1,4 @@
-// Every game action, with a plain-English name.
+﻿// Every game action, with a plain-English name.
 // Action ids are the names nitro.exe uses in input.map (taken from its own table)
 // and in gamekey.map.
 using System;
@@ -24,6 +24,7 @@ namespace I76Pad
         public bool MinusWhenPositive;           // analog: game sign convention for the prompted direction
         public string FixedKey;                  // sender: key to press when gamekey.map has no entry
         public bool Experimental;
+        public string HoldPressId, HoldReturnId;  // sender: tap one view on press, go back on release
 
         public IEnumerable<string> AllIds()
         {
@@ -140,6 +141,8 @@ namespace I76Pad
             S("PRESET_VIEW_10", "Camera view F10", "F10");
             S("PRESET_VIEW_5", "Camera view F11", "F11");
             S("TOGGLE_REARVIEW", "Rear view", "`");
+            var hold = Add("LOOK_BACK_HOLD", "Look back while held (F3, back on release)", ActKind.Sender);
+            hold.HoldPressId = "PRESET_VIEW_3"; hold.HoldReturnId = "PRESET_VIEW_2";
             S("TOGGLE_GOSTPIT_DETAIL", "Cockpit detail", "]");
             S("TOGGLE_2DGPIT_EXT", "2D cockpit toggle", "[");
             S("TOGGLE_VIDEOMODE", "Video mode (F12)", "F12");
@@ -166,3 +169,4 @@ namespace I76Pad
         };
     }
 }
+

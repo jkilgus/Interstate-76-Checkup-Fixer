@@ -85,7 +85,8 @@ namespace I76Pad
 
     class KeySender
     {
-        class Entry { public PadInput Input; public bool Shifted; public KeyCombo Keys; public bool Down; public bool Blocked; }
+        class Entry { public PadInput Input; public bool Shifted; public KeyCombo Keys; public bool Down; public bool Blocked; public bool Swap; public bool IsView; }
+        KeyCombo lastView, defaultReturn;
 
         static string ForegroundName()
         {
@@ -111,17 +112,21 @@ namespace I76Pad
         {
             ReleaseAll();
             entries.Clear();
+            lastView = null; defaultReturn = null;
             shift = st.Shift;
             OnlyToGame = st.OnlySendToGame;
             shiftedInputs = new HashSet<PadInput>(st.SenderShift.Values);
             foreach (var a in Catalog.All)
             {
                 if (a.Kind != ActKind.Sender) continue;
-                var combo = KeyFor(a, gameKeys);
+                bool swap = a.HoldPressId != null;
+                var combo = swap ? KeyFor(Catalog.Find(a.HoldPressId), gameKeys) : KeyFor(a, gameKeys);
                 if (combo == null) continue;
+                if (swap && defaultReturn == null) defaultReturn = KeyFor(Catalog.Find(a.HoldReturnId), gameKeys);
+                bool isView = a.Id.StartsWith("PRESET_VIEW", StringComparison.OrdinalIgnoreCase);
                 PadInput p;
-                if (st.SenderNormal.TryGetValue(a.Id, out p) && p.IsSet) entries.Add(new Entry { Input = p, Keys = combo });
-                if (shift.IsSet && st.SenderShift.TryGetValue(a.Id, out p) && p.IsSet) entries.Add(new Entry { Input = p, Shifted = true, Keys = combo });
+                if (st.SenderNormal.TryGetValue(a.Id, out p) && p.IsSet) entries.Add(new Entry { Input = p, Keys = combo, Swap = swap, IsView = isView });
+                if (shift.IsSet && st.SenderShift.TryGetValue(a.Id, out p) && p.IsSet) entries.Add(new Entry { Input = p, Shifted = true, Keys = combo, Swap = swap, IsView = isView });
             }
         }
 
@@ -132,6 +137,17 @@ namespace I76Pad
 
         public static KeyCombo KeyFor(GameAction a, Dictionary<string, string> gameKeys)
         {
+            if (a == null) return null;
+            if (a.HoldPressId != null)
+            {
+                var press = KeyFor(Catalog.Find(a.HoldPressId), gameKeys);
+                var back = KeyFor(Catalog.Find(a.HoldReturnId), gameKeys);
+                if (press == null || back == null) return null;
+                var c = new KeyCombo();
+                c.Vks = press.Vks;
+                c.Text = press.Text + " held, then last view (" + back.Text + ")";
+                return c;
+            }
             string k;
             if (gameKeys != null && gameKeys.TryGetValue(a.Id, out k)) return KeyNames.Parse(k);
             return KeyNames.Parse(a.FixedKey);
@@ -171,6 +187,18 @@ namespace I76Pad
                     want = false;
                 }
                 if (!want) e.Blocked = false;
+                if (want != e.Down && e.Swap)
+                {
+                    // Hold to look: tap the look-back view on press, tap the last forward view on release.
+                    e.Down = want;
+                    var k = want ? e.Keys : (lastView ?? defaultReturn);
+                    if (k == null) continue;
+                    bool ok2 = KeyNames.Send(k, true) & KeyNames.Send(k, false);
+                    LastEvent = ok2 ? "Sent " + k.Text + " (" + (want ? "look back" : "back to forward view") + ") to " + ForegroundName() + " at " + DateTime.Now.ToString("HH:mm:ss")
+                                    : k.Text + " was blocked by Windows (the game runs as administrator and this app doesn't)";
+                    continue;
+                }
+                if (want && e.IsView) lastView = e.Keys;
                 if (want != e.Down)
                 {
                     e.Down = want;
@@ -198,4 +226,5 @@ namespace I76Pad
         }
     }
 }
+
 
