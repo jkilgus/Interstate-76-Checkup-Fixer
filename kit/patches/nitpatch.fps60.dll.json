@@ -1,0 +1,1 @@
+{"target":"nitpatch.fps60.dll","size":14336,"sha256":"3d510c73e86ad8e52f6d511b8c15498352d1771a3a415f3da92b304b24f94ce9","source":["nitpatch.dll","nitpatch.orig.dll"],"source_sha256":"a9a1898ef827698b8ef862733df0040a0b038cb1469b1a5061549cc77b9e1d51","source_size":14336,"ops":[{"o":"c","a":0,"n":6740},{"o":"d","h":"8988883c"},{"o":"c","a":6744,"n":7592}]}

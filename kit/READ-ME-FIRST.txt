@@ -1,0 +1,97 @@
+INTERSTATE '76 NITRO - COMMUNITY KIT (31 December 2026)
+=======================================================
+
+What you get
+  - Pop-in pushed way out: terrain detail 8x, cars/buildings/shadows 8x, view distance 4x,
+    sharper ground further out, desert scrub twice as far
+  - 60 FPS with the game speed fixed (clouds, camera, death cam, flamethrower, mortar arc and
+    computer drivers no longer speed up with the frame rate)
+  - A real 1600x1200 picture: the dashboard, HUD and menus are sharp, not 640x480 blown up
+  - True 16:9 widescreen: wider view, HUD and Escape menu kept in shape (or plain 4:3)
+  - Glide and Direct3D both working on modern Windows, cutscenes and menus in the right colours,
+    no "kill explorer.exe" bat
+  - "Tires in the sky" Glide texture bug fixed
+  - A settings file so you can turn every distance up or down yourself
+  - A controller setup app (Xbox-style pads and others) with a shift button for extra actions
+
+What you need
+  - The patched Nitro pack already unpacked somewhere (nitro.zip, the 2019 community version
+    with nitpatch.dll). The kit checks your files and refuses anything else.
+  - Windows 10 or 11. Nothing to install: no Python, no admin rights.
+
+There are NO game files in this kit. It holds small patch files, and the installer builds
+every patched file from your own nitro.exe, nitpatch.dll, zglide.dll and zdx5draw.dll, then
+checks each one against the fingerprint (SHA-256) of the file we play-tested.
+
+Install
+  1. Unpack this zip anywhere.
+  2. Run INSTALL.bat.
+  3. Tell it where your Nitro folder is (the one with nitro.exe; you can drag the folder in).
+  4. Press Enter to accept the copy it offers. It makes a COPY of your game next to the
+     original (for example C:\I76Nitro-Community) and patches the copy. Your original folder,
+     saves and settings are left exactly as they are.
+  5. Say yes to the two downloads. Those are the graphics wrappers, free tools by other
+     people that we don't repackage: dgVoodoo2 2.87.8 by Dege and cnc-ddraw 7.1.0.0 by
+     FunkyFr3sh, fetched from their own GitHub pages and checked before use. No internet on
+     that PC? Download dgVoodoo2_87_8.zip and cnc-ddraw.zip yourself, put them next to
+     INSTALL.bat without unpacking, and run it again.
+  6. Say yes to the sound fix (see below) unless you'd rather not.
+
+Play
+  Open the patched folder and run one of these. Leave the black window open while you play;
+  it puts a few files back when the game closes.
+
+  PLAY-custom-settings-glide-cncddraw-menus.bat
+      START HERE. Glide, 60 FPS, widescreen. Reads i76-settings.ini in the same folder:
+      open it in Notepad to change detail distances, the frame rate, or Widescreen = off.
+
+  B2-LOD8-OBJ8-VIEW4-MEM-VTX2-TEX3-SCRUB2-CLOCK5-RES1600-WIDE169C-FPS60-glide-cncddraw-menus.bat
+      The play-tested widescreen build with fixed numbers.
+
+  B2-LOD8-OBJ8-VIEW4-MEM-VTX2-TEX3-SCRUB2-CLOCK5-RES1600-FPS60-glide-cncddraw-menus.bat
+      The same in 4:3.
+
+  A-LOD8-OBJ8-VIEW4-MEM-VTX2-TEX3-SCRUB2-CLOCK5-RES1600C-FPS60-d3d-dgVoodoo.bat
+      Direct3D instead of Glide, 4:3, 1600x1200, 60 FPS.
+
+  B2-LOD8-OBJ8-VIEW4-MEM-VTX2-TEX3-SCRUB2-MIRROR-CLOCK5-RES1600-WIDE169C-FPS60-glide-cncddraw-menus.bat
+      NEW, NOT YET PLAY-TESTED: widescreen plus two rear-view mirror fixes (a stopped car
+      behind you shows up, and the mirror sees ten times further). Tell us how it runs.
+
+  In the game's own options, put the graphics detail sliders at the top.
+
+Controller
+  I76ControllerSetup.exe in the patched folder (the installer compiles it on your PC from the
+  source in kit\controller-setup). Click an action, press a button. It writes the game's
+  input.map directly and keeps backups. I76ControllerSetup-README.txt has the details.
+
+Sound fix
+  The game wants Aureal A3D. Without its own dll\a3d.dll registered, it falls back to a sound
+  path where the last effect can loop forever. The installer offers to register it for your
+  Windows user only (two registry keys under HKEY_CURRENT_USER, no admin).
+  OPTIONAL-sound-fix-ON.bat / OPTIONAL-sound-fix-OFF.bat in the patched folder switch it.
+  Known leftover: a tire-slide noise can keep looping if you press Esc mid-slide.
+
+Picture settings
+  The installer sizes the picture for your screen. To change it, edit dgVoodoo.conf
+  (4:3 and Direct3D) or dgVoodoo.conf.wide169 (widescreen) in the patched folder: the
+  "Resolution" lines. "Antialiasing = 8x" there is heavy on weak graphics cards; 4x or off helps.
+
+Uninstall
+  Delete the patched folder. If you switched the sound fix on, run OPTIONAL-sound-fix-OFF.bat
+  first. Nothing else was touched.
+
+Known rough edges at 60 FPS
+  Explosion animations and the mission title card run fast, homing missiles are untested.
+  The floating dashboard's gauges are small at 1600x1200. Mouse clicks on the scaled Escape
+  menu are off (keyboard and pad are fine). Music still needs the CD (an MP3 player is planned).
+
+Credits
+  Fixes and tools: Chompo (testing, direction) with Claude, Anthropic's AI (reverse
+  engineering and code). Source, write-ups and every launcher: 
+      https://github.com/jkilgus/Interstate-76-Checkup-Fixer     https://elchompo.com/i76
+  Built on the 2019 Nitro patch by UCyborg (timing fix) and the community netcode work.
+  Mirror fixes ported from the Interstate '76 Ultimate Patch by Andy (codingandy.com) and
+  i76-everywhere by James Valentine. Thanks to Interstate SeventyFix for the developer
+  names list. dgVoodoo2 by Dege. cnc-ddraw by FunkyFr3sh.
+  MIT licence (kit\LICENSE.txt). Interstate '76 belongs to its owners; you need your own copy.

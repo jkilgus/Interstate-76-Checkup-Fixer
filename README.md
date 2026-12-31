@@ -51,6 +51,7 @@ Starting point is the patched Nitro pack, see [docs/nitro-inventory.md](docs/nit
 - [ ] Jefferson Sovereign: wheels poke through the trunk/fenders in Glide (depth precision or model?)
 - [x] Resolution and widescreen: real 1600x1200 inside (dashboard and HUD sharp), true 16:9 with the HUD kept in
       shape, Escape menu scaled to match; play-tested ([docs/resolution.md](docs/resolution.md))
+- [x] Community kit: one zip, patches a copy of the player's own Nitro folder ([kit/](kit/README.md))
 - [x] Settings file for the detail distances ([docs/settings.md](docs/settings.md))
 - [~] Rear-view mirror: stopped cars missing, short range. Patch built, waiting on a drive ([docs/mirror.md](docs/mirror.md))
 - [ ] Joystick, wheel and modern gamepad input
