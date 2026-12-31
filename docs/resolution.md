@@ -109,3 +109,37 @@ reach into the side margins.
 
 Build it: `make_nitro_build.py nitro.exe LOD8-OBJ8-VIEW4-MEM-VTX2-TEX3-SCRUB2-CLOCK5-RES1600-WIDE169B`
 and `patch_zglide_screen.py zglide.dll zglide.wide169b.dll 1600 1200 16 9`.
+
+## Direct3D (`nitro.exe -d3d`, zdx5draw.dll): `tools/patch_nitro_res_d3d.py` (experimental)
+
+Status 2026-12-31: patch built, not yet play-tested.
+
+Glide and Direct3D take different start-up routes in nitro.exe. Glide is start-up
+type 1 (0x493440): zglide opens the screen. Direct3D is type 0 (0x492a10): nitro.exe
+opens the screen itself through DirectDraw with code from the DirectX 5 "D3DApp"
+sample (0x492e90), then hands the DirectDraw objects to zdx5draw's FirstDevice in the
+request built at 0x4928f0. zdx5draw has no size of its own (and no LockDisplay
+export; the 2D goes through nitro.exe's own DirectDraw lock at 0x488d60, which takes
+its size from the locked surface).
+
+That D3DApp code only knows 640x480:
+
+| where | what |
+| --- | --- |
+| 0x48ae50, EnumDisplayModes callback | drops modes wider than 1024 or taller than 768, then keeps only modes found in a table |
+| 0x4ffc28 (.data) | the table: 16 bit {640,480} {800,600}; at 0x4ffc40 the 8 bit one {640,480} for the menus |
+| 0x48adc6 | after sorting the list, start-up mode = 640x480 16 bit (falls back to entry 0) |
+| 0x492474 | "mode this driver can do" search, also 640x480 16 bit |
+
+With only `patch_nitro_res.py`, the type 0 window, mode table and device request said
+1600x1200 while the screen was opened at 640x480. First mission load: access violation
+in the Direct3D layer (dgVoodoo's D3DImm.dll +0x3dfef), shown by the game as
+"Unhandled Exception". The 640x480 build runs fine in Direct3D, with the pop-in and
+60 FPS patches working.
+
+`patch_nitro_res_d3d.py in.exe out.exe W H` (after `patch_nitro_res.py`, same size)
+raises the two limits, swaps 800x600 for WxH in the 16 bit table and points both
+searches at WxH. Build helper piece: `D3DRES` (e.g. `...-CLOCK5-RES1600-D3DRES`).
+The DirectDraw layer must offer WxH in 16 bit. With dgVoodoo, add
+`ExtraEnumeratedResolutions = 1600x1200` under `[DirectX]` to be sure; if the mode is
+missing the game falls back to 640x480 and the mismatch is back.

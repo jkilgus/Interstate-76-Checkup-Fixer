@@ -20,6 +20,7 @@ Pieces, applied in this order whatever order you write them in:
     CLOCKn   precise clock + per-second fixes                patch_nitro_clock.py
     RESnnnn  real internal resolution in Glide (RES1024,     patch_nitro_res.py
              RES1600; needs the matching zglide copy)
+    D3DRES   the RES size in Direct3D too (after RESnnnn)    patch_nitro_res_d3d.py
     WIDE169B widescreen, HUD as a centred 4:3 block (after   patch_nitro_wide.py
              CLOCK and RES; needs patch_zglide_screen.py)
     WIDE169  first widescreen experiment (stretch only)      patch_nitro_wide.py --stretch-only
@@ -59,6 +60,8 @@ def steps_for(name):
             want["CLOCK"] = part
         elif re.fullmatch(r"RES(800|1024|1280|1600)C?", part):
             want["RES"] = re.sub(r"\D", "", part)
+        elif part == "D3DRES":
+            want["D3DRES"] = part
         elif re.fullmatch(r"WIDE(\d+)(9|10)B?", part):
             want["WIDE"] = part
         else:
@@ -89,7 +92,12 @@ def steps_for(name):
         s.append((old if os.path.exists(os.path.join(HERE, old)) else "patch_nitro_clock.py", []))
     if "RES" in want:
         w = int(want["RES"])
-        s.append(("patch_nitro_res.py", [str(w), str({800: 600, 1024: 768, 1280: 1024, 1600: 1200}[w])]))
+        hh = str({800: 600, 1024: 768, 1280: 1024, 1600: 1200}[w])
+        s.append(("patch_nitro_res.py", [str(w), hh]))
+        if "D3DRES" in want:
+            s.append(("patch_nitro_res_d3d.py", [str(w), hh]))
+    elif "D3DRES" in want:
+        sys.exit("D3DRES needs a RESnnnn piece")
     if "WIDE" in want:
         m = re.fullmatch(r"WIDE(\d+)(9|10)(B?)", want["WIDE"])
         s.append(("patch_nitro_wide.py", [m.group(1), m.group(2)] + ([] if m.group(3) else ["--stretch-only"])))
