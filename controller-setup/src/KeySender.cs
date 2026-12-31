@@ -1,4 +1,4 @@
-// Presses keyboard keys for controller buttons, for the game keys that input.map
+﻿// Presses keyboard keys for controller buttons, for the game keys that input.map
 // cannot hold (camera views, rear view, pause...). nitro.exe reads the keyboard through
 // normal window messages and GetKeyState, so SendInput reaches it.
 using System;
@@ -64,7 +64,7 @@ namespace I76Pad
             return (vk >= 0x21 && vk <= 0x28) || vk == 0x2D || vk == 0x2E || vk == 0x6F;
         }
 
-        public static void Send(KeyCombo c, bool down)
+        public static bool Send(KeyCombo c, bool down)
         {
             var list = new List<Native.INPUT>();
             var order = new List<ushort>(c.Vks);
@@ -78,13 +78,25 @@ namespace I76Pad
                 inp.u.ki.dwFlags = (down ? 0u : Native.KEYEVENTF_KEYUP) | (IsExtended(vk) ? Native.KEYEVENTF_EXTENDEDKEY : 0u);
                 list.Add(inp);
             }
-            Native.SendInput((uint)list.Count, list.ToArray(), System.Runtime.InteropServices.Marshal.SizeOf(typeof(Native.INPUT)));
+            uint n = Native.SendInput((uint)list.Count, list.ToArray(), System.Runtime.InteropServices.Marshal.SizeOf(typeof(Native.INPUT)));
+            return n == list.Count;
         }
     }
 
     class KeySender
     {
-        class Entry { public PadInput Input; public bool Shifted; public KeyCombo Keys; public bool Down; }
+        class Entry { public PadInput Input; public bool Shifted; public KeyCombo Keys; public bool Down; public bool Blocked; }
+
+        static string ForegroundName()
+        {
+            try
+            {
+                uint pid;
+                Native.GetWindowThreadProcessId(Native.GetForegroundWindow(), out pid);
+                using (var p = Process.GetProcessById((int)pid)) return p.ProcessName + ".exe";
+            }
+            catch (Exception) { return "another program"; }
+        }
         readonly List<Entry> entries = new List<Entry>();
         PadInput shift;
         HashSet<PadInput> shiftedInputs = new HashSet<PadInput>();
@@ -93,6 +105,7 @@ namespace I76Pad
         bool lastHwndIsGame;
 
         public int Count { get { return entries.Count; } }
+        public string LastEvent = "";   // shown in the app so you can see keys going out
 
         public void Configure(Settings st, Dictionary<string, string> gameKeys)
         {
@@ -151,11 +164,19 @@ namespace I76Pad
                 bool want;
                 if (e.Shifted) want = shiftHeld && s.IsDown(e.Input);
                 else want = s.IsDown(e.Input) && !(shiftHeld && shiftedInputs.Contains(e.Input));
-                if (!front) want = false;
+                if (want && !front && !e.Down)
+                {
+                    if (!e.Blocked) LastEvent = e.Keys.Text + " not sent: the game window isn't the active window (" + ForegroundName() + " is)";
+                    e.Blocked = true;
+                    want = false;
+                }
+                if (!want) e.Blocked = false;
                 if (want != e.Down)
                 {
                     e.Down = want;
-                    KeyNames.Send(e.Keys, want);
+                    bool ok = KeyNames.Send(e.Keys, want);
+                    if (want) LastEvent = ok ? "Sent " + e.Keys.Text + " to " + ForegroundName() + " at " + DateTime.Now.ToString("HH:mm:ss")
+                                             : e.Keys.Text + " was blocked by Windows (the game runs as administrator and this app doesn't)";
                 }
             }
         }
@@ -177,3 +198,4 @@ namespace I76Pad
         }
     }
 }
+

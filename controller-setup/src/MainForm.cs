@@ -231,7 +231,8 @@ namespace I76Pad
             if (prof.KeptPadEntries > 0) msg += " " + prof.KeptPadEntries + " controller entr" + (prof.KeptPadEntries == 1 ? "y" : "ies") + " this app doesn't edit will be kept as they are.";
             SetStatus(msg);
             CheckOutsideChange();
-            if (sendBox.Checked) ConfigureSender();
+            if (HasSenderBindings() && !sendBox.Checked) sendBox.Checked = true; // camera buttons are on whenever there are some
+            else if (sendBox.Checked) ConfigureSender();
         }
 
         void CheckOutsideChange()
@@ -619,6 +620,7 @@ namespace I76Pad
                 if (r == DialogResult.Yes) foreach (var o in clashes) Set(o, shifted, PadInput.None);
             }
             Set(a, shifted, p);
+            if (a.Kind == ActKind.Sender && !sendBox.Checked) sendBox.Checked = true;
             if (a.Kind == ActKind.Analog) prof.AxisSign[a.Id] = sign;
             SetStatus(a.Label + " -> " + (shifted ? prof.Shift.Label(xbox) + " + " : "") + p.Label(xbox) + ". Click \"Save to input.map\" when you're done.");
             RefreshCells();
@@ -700,6 +702,8 @@ namespace I76Pad
                 for (int i = 0; i < 6; i++)
                     if (s.HasAxis[i]) sb.Append((xbox ? ShortAxesX[i] : ShortAxes[i]) + " " + s.Axes[i].ToString("+0.00;-0.00; 0.00") + "  ");
                 t = sb.ToString();
+                if (sendBox.Checked && sender.LastEvent.Length > 0) t += "\n" + sender.LastEvent;
+                else if (!sendBox.Checked && HasSenderBindings()) t += "\nCamera-view buttons are OFF: tick \"Press camera-view keys while I play\" below.";
             }
             if (t != lastLive) { live.Text = t; lastLive = t; }
         }
@@ -709,6 +713,13 @@ namespace I76Pad
         {
             sender.Configure(st, gameKeys);
             sender.AddShiftedNative(prof.Shifted.Values);
+        }
+
+        bool HasSenderBindings()
+        {
+            foreach (var v in st.SenderNormal.Values) if (v.IsSet) return true;
+            if (prof != null && prof.Shift.IsSet) foreach (var v in st.SenderShift.Values) if (v.IsSet) return true;
+            return false;
         }
 
         void OnSendToggled()
@@ -865,6 +876,7 @@ namespace I76Pad
         }
     }
 }
+
 
 
 
