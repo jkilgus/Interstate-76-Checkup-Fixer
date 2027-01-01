@@ -19,6 +19,10 @@ Pieces, applied in this order whatever order you write them in:
     ROAD     road drawn out to 1800 instead of 450           patch_nitro_road.py
     MIRROR   stopped cars show in the mirror; mirror sees    patch_nitro_mirror.py
              1000 instead of 100
+    DIAG     ground cells always cut along one diagonal, so  patch_nitro_terrain.py --diag
+             hills stop changing shape at road cuts
+    TRIPHYS  the car drives on the drawn triangles, not a    patch_nitro_terrain.py --triphys
+             smoothed copy of them (needs a CLOCK piece)
     CLOCKn   precise clock + per-second fixes                patch_nitro_clock.py
     RESnnnn  real internal resolution in Glide (RES1024,     patch_nitro_res.py
              RES1600; needs the matching zglide copy)
@@ -57,7 +61,7 @@ def steps_for(name):
         m = re.fullmatch(r"(LOD|OBJ|VIEW|TEX)(\d+)", part)
         if m:
             want[m.group(1)] = m.group(2)
-        elif part in ("MEM", "VTX", "VTX2", "SCRUB2", "ROAD", "MIRROR"):
+        elif part in ("MEM", "VTX", "VTX2", "SCRUB2", "ROAD", "MIRROR", "DIAG", "TRIPHYS"):
             want["VTX" if part.startswith("VTX") else part] = part
         elif re.fullmatch(r"CLOCK\d*", part):
             want["CLOCK"] = part
@@ -107,6 +111,11 @@ def steps_for(name):
         m = re.fullmatch(r"WIDE(\d+)(9|10)([BC]?)", want["WIDE"])
         s.append(("patch_nitro_wide.py", [m.group(1), m.group(2)] +
                   ({"": ["--stretch-only"], "B": [], "C": ["--menu"]}[m.group(3)])))
+    t = [f for k, f in (("DIAG", "--diag"), ("TRIPHYS", "--triphys")) if k in want]
+    if t:
+        if "TRIPHYS" in want and "CLOCK" not in want:
+            sys.exit("TRIPHYS needs a CLOCK piece (it uses the code space CLOCK adds)")
+        s.append(("patch_nitro_terrain.py", t))
     return s
 
 
