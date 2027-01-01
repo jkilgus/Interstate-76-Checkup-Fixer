@@ -87,6 +87,10 @@ namespace I76Pad
             p.Normal["pilot_glance_up"] = new PadInput(PadKind.Button, 4);
             p.Shifted["hardpoint1_fire"] = new PadInput(PadKind.Button, 1);
             p.Shifted["pilot_glance_left"] = new PadInput(PadKind.Hat, 3);
+            // Main fire on B, and B on the shift layer too (weapon 2): main fire keeps working with shift held.
+            p.Normal["weapon_fire"] = new PadInput(PadKind.Button, 2);
+            p.Shifted["hardpoint2_fire"] = new PadInput(PadKind.Button, 2);
+            p.Normal["track_yaw_delta"] = new PadInput(PadKind.Axis, 4); p.AxisSign["track_yaw_delta"] = '+';
             st.SenderShift["PRESET_VIEW_1"] = new PadInput(PadKind.Hat, 0);
 
             int discrete;
@@ -115,6 +119,9 @@ namespace I76Pad
             var ebrake = segs2.Where(x => x.Block != null && x.Block.Name == "e_brake" && x.Block.Lines.Any(l => l.Device == "joystick1")).ToList();
             if (p.Normal.ContainsKey("e_brake") && p.Normal["e_brake"].MapName == "Button1")
                 check(ebrake.Count == 1 && ebrake[0].Block.Lines.Any(l => l.Sign == '-' && l.Key == "Button5"), "handbrake on A is blocked while LB is held");
+            var wf = segs2.Where(x => x.Block != null && x.Block.Name == "weapon_fire" && x.Block.Lines.Any(l => l.Device == "joystick1")).ToList();
+            check(wf.Count == 1 && wf[0].Block.Lines.Count == 1, "main fire on B still works while shift is held (no - Shift line)");
+            check(p2.Normal.ContainsKey("track_yaw_delta") && p2.Normal["track_yaw_delta"].MapName == "5thAxis", "chase camera on right stick round-trips");
             var trio = segs2.Where(x => x.Block != null && (x.Block.Name == "track_yaw_minus" || x.Block.Name == "overview_x_minus") && x.Block.Lines.Any(l => l.Key == "HatLeft")).Count();
             check(trio == 2, "look-left twins (track_yaw_minus, overview_x_minus) written with it");
             // shift_down on D-pad left normal + look-left on LB+D-pad left: shift_down must get "- Button5"
@@ -146,4 +153,5 @@ namespace I76Pad
         }
     }
 }
+
 

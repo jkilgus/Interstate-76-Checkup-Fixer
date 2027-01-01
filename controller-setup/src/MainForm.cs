@@ -447,6 +447,7 @@ namespace I76Pad
                     char sign;
                     if (prof.AxisSign.TryGetValue(a.Id, out sign) && sign == '+') txt += "   (reversed)";
                 }
+                if (a.Kind == ActKind.Native && n.IsSet && prof.Shift.IsSet && st.KeepWithShift.Contains(a.Id)) txt += "   (also with shift)";
                 SetCell(row.Cells[ColPad], txt, n.IsSet && useN[n] > 1, capMode == CapMode.Normal && capAction == a);
                 if (n.IsSet) row.Cells[ColPad].ToolTipText = "input.map name: " + n.MapName + ". Right-click to clear" + (a.Kind == ActKind.Analog ? " or reverse the direction" : "") + "." + (n.IsSet && useN[n] > 1 ? "\nAlso used by another action." : "");
 
@@ -506,6 +507,18 @@ namespace I76Pad
                     prof.AxisSign[a.Id] = sign == '-' ? '+' : '-';
                     MarkDirty(); RefreshCells();
                 });
+            if (a.Kind == ActKind.Native && !shifted)
+            {
+                var keep = new ToolStripMenuItem("Keep working while Shift is held");
+                keep.Checked = st.KeepWithShift.Contains(a.Id);
+                keep.ToolTipText = "On: holding this button still does its normal action while you hold Shift, so you can fire a shifted gun at the same time.\nShift + this button then does both actions.";
+                keep.Click += delegate
+                {
+                    if (!st.KeepWithShift.Remove(a.Id)) st.KeepWithShift.Add(a.Id);
+                    MarkDirty(); RefreshCells();
+                };
+                m.Items.Add(keep);
+            }
             m.Show(grid, grid.PointToClient(Cursor.Position));
         }
 
@@ -876,6 +889,7 @@ namespace I76Pad
         }
     }
 }
+
 
 
 
