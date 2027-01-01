@@ -44,9 +44,7 @@ namespace I76Pad
         string bannerAction;
 
         const int ColAction = 0, ColKeys = 1, ColPad = 2, ColShift = 3;
-        static readonly Color GroupBack = Color.FromArgb(225, 230, 240);
-        static readonly Color ConflictBack = Color.FromArgb(255, 220, 170);
-        static readonly Color CaptureBack = Color.FromArgb(255, 250, 160);
+        ToggleSwitch darkBox;
 
         public MainForm(string startFolder)
         {
@@ -57,9 +55,11 @@ namespace I76Pad
             AutoScaleMode = AutoScaleMode.None;
             using (var g = CreateGraphics()) scale = g.DpiX / 96f;
             Font = new Font("Segoe UI", 9F);
+            Theme.Load();
             ClientSize = new Size(S(1040), S(780));
             KeyPreview = true;
             BuildUi();
+            Theme.Apply(this);
             ResumeLayout(false);
             PerformLayout();
 
@@ -92,6 +92,10 @@ namespace I76Pad
             top.Controls.Add(MkLabel("Game folder:"), 0, 0);
             top.Controls.Add(folderBox, 1, 0);
             top.Controls.Add(browse, 2, 0);
+            darkBox = new ToggleSwitch { Text = "Dark mode", Checked = Theme.Dark, Anchor = AnchorStyles.Top | AnchorStyles.Right, Margin = P(12, 4, 3, 3) };
+            darkBox.FitToText(scale);
+            darkBox.CheckedChanged += delegate { SetDark(darkBox.Checked); };
+            top.Controls.Add(darkBox, 3, 0);
 
             devCombo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill };
             devCombo.SelectedIndexChanged += delegate { OnDeviceChosen(); };
@@ -119,8 +123,8 @@ namespace I76Pad
             top.Controls.Add(shiftRow, 1, 2);
             top.SetColumnSpan(shiftRow, 3);
 
-            var bannerRow = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, WrapContents = false, BackColor = Color.FromArgb(255, 243, 205), Margin = P(0, 6, 0, 0) };
-            banner = new Label { AutoSize = true, MaximumSize = new Size(S(820), 0), Margin = P(6, 6, 6, 6) };
+            var bannerRow = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, WrapContents = false, Tag = "banner", Margin = P(0, 6, 0, 0) };
+            banner = new Label { Tag = "banner", AutoSize = true, MaximumSize = new Size(S(820), 0), Margin = P(6, 6, 6, 6) };
             bannerButton = new Button { AutoSize = true, Visible = false };
             bannerButton.Click += delegate { OnBannerButton(); };
             bannerRow.Controls.Add(banner);
@@ -142,10 +146,7 @@ namespace I76Pad
             grid.SelectionMode = DataGridViewSelectionMode.CellSelect;
             grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             grid.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
-            grid.BackgroundColor = SystemColors.Window;
             grid.BorderStyle = BorderStyle.None;
-            grid.DefaultCellStyle.SelectionBackColor = Color.FromArgb(200, 220, 255);
-            grid.DefaultCellStyle.SelectionForeColor = Color.Black;
             grid.DefaultCellStyle.Padding = P(2, 3, 2, 3);
             grid.Columns.Add("action", "Action");
             grid.Columns.Add("keys", "Keyboard");
@@ -161,7 +162,7 @@ namespace I76Pad
 
             var bottom = new TableLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, ColumnCount = 1, Padding = P(8, 4, 8, 8) };
             live = new Label { AutoSize = true, Font = new Font("Consolas", 9F), Margin = P(3, 4, 3, 4) };
-            devNote = new Label { AutoSize = true, MaximumSize = new Size(S(1000), 0), ForeColor = Color.FromArgb(170, 40, 0), Font = new Font(Font, FontStyle.Bold), Margin = P(3, 2, 3, 4), Visible = false };
+            devNote = new Label { AutoSize = true, MaximumSize = new Size(S(1000), 0), Tag = "warning", Font = new Font(Font, FontStyle.Bold), Margin = P(3, 2, 3, 4), Visible = false };
             status = new Label { AutoSize = true, MaximumSize = new Size(S(1000), 0), Margin = P(3, 2, 3, 6) };
             var buttons = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, WrapContents = true };
             var save = new Button { Text = "Save to input.map", AutoSize = true, Font = new Font(Font, FontStyle.Bold) };
@@ -187,6 +188,27 @@ namespace I76Pad
             Controls.Add(grid);
             Controls.Add(bottom);
             Controls.Add(top);
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            Theme.ThemeTitleBar(this);
+        }
+
+        void SetDark(bool dark)
+        {
+            Theme.Dark = dark;
+            Theme.SetColors();
+            Theme.Save();
+            SuspendLayout();
+            Theme.Apply(this);
+            Theme.ThemeTitleBar(this);
+            FillGrid();
+            ResumeLayout(true);
+            // The title bar only repaints on activation changes.
+            if (IsHandleCreated) { Width += 1; Width -= 1; }
+            Invalidate(true);
         }
 
         Label MkLabel(string t)
@@ -408,8 +430,8 @@ namespace I76Pad
                     g = a.Group;
                     int gi = grid.Rows.Add(g, "", "", "");
                     var row = grid.Rows[gi];
-                    row.DefaultCellStyle.BackColor = GroupBack;
-                    row.DefaultCellStyle.SelectionBackColor = GroupBack;
+                    row.DefaultCellStyle.BackColor = Theme.GroupBack;
+                    row.DefaultCellStyle.SelectionBackColor = Theme.GroupBack;
                     row.DefaultCellStyle.Font = new Font(Font, FontStyle.Bold);
                 }
                 int ri = grid.Rows.Add(a.Label, "", "", "");
@@ -447,13 +469,15 @@ namespace I76Pad
                     char sign;
                     if (prof.AxisSign.TryGetValue(a.Id, out sign) && sign == '+') txt += "   (reversed)";
                 }
+                if (a.Kind == ActKind.Native && n.IsSet && prof.Shift.IsSet && st.KeepWithShift.Contains(a.Id)) txt += "   (also with shift)";
                 SetCell(row.Cells[ColPad], txt, n.IsSet && useN[n] > 1, capMode == CapMode.Normal && capAction == a);
                 if (n.IsSet) row.Cells[ColPad].ToolTipText = "input.map name: " + n.MapName + ". Right-click to clear" + (a.Kind == ActKind.Analog ? " or reverse the direction" : "") + "." + (n.IsSet && useN[n] > 1 ? "\nAlso used by another action." : "");
 
                 if (a.Kind == ActKind.Analog)
                 {
                     row.Cells[ColShift].Value = "";
-                    row.Cells[ColShift].Style.BackColor = Color.FromArgb(240, 240, 240);
+                    row.Cells[ColShift].Style.BackColor = Theme.Disabled;
+                    row.Cells[ColShift].Style.SelectionBackColor = Theme.Disabled;
                     continue;
                 }
                 var s = Get(a, true);
@@ -465,9 +489,9 @@ namespace I76Pad
         static void SetCell(DataGridViewCell c, string text, bool clash, bool capturing)
         {
             c.Value = capturing ? "press a button...  (Esc cancels, Delete clears)" : text;
-            Color back = capturing ? CaptureBack : clash ? ConflictBack : Color.Empty;
+            Color back = capturing ? Theme.CaptureBack : clash ? Theme.ConflictBack : Color.Empty;
             c.Style.BackColor = back;
-            c.Style.SelectionBackColor = back == Color.Empty ? Color.FromArgb(200, 220, 255) : back;
+            c.Style.SelectionBackColor = back == Color.Empty ? Theme.Selection : back;
         }
 
         void OnCellClick(object s, DataGridViewCellEventArgs e)
@@ -506,6 +530,19 @@ namespace I76Pad
                     prof.AxisSign[a.Id] = sign == '-' ? '+' : '-';
                     MarkDirty(); RefreshCells();
                 });
+            if (a.Kind == ActKind.Native && !shifted)
+            {
+                var keep = new ToolStripMenuItem("Keep working while Shift is held");
+                keep.Checked = st.KeepWithShift.Contains(a.Id);
+                keep.ToolTipText = "On: holding this button still does its normal action while you hold Shift, so you can fire a shifted gun at the same time.\nShift + this button then does both actions.";
+                keep.Click += delegate
+                {
+                    if (!st.KeepWithShift.Remove(a.Id)) st.KeepWithShift.Add(a.Id);
+                    MarkDirty(); RefreshCells();
+                };
+                m.Items.Add(keep);
+            }
+            Theme.ApplyMenu(m);
             m.Show(grid, grid.PointToClient(Cursor.Position));
         }
 
@@ -827,6 +864,7 @@ namespace I76Pad
             AddRestore(m, "The file from before the last save", PrevBackupPath);
             AddRestore(m, "This app's last save", LastSavePath);
             AddRestore(m, "The game's stock controls (joystick.map)", Path.Combine(folder ?? "", "joystick.map"));
+            Theme.ApplyMenu(m);
             m.Show(anchor, new Point(0, anchor.Height));
         }
 
@@ -876,6 +914,10 @@ namespace I76Pad
         }
     }
 }
+
+
+
+
 
 
 

@@ -1,4 +1,4 @@
-// Reading and writing input.map, gamekey.map and this app's own settings file.
+﻿// Reading and writing input.map, gamekey.map and this app's own settings file.
 //
 // input.map rules, read out of nitro.exe's loader (fcn 0x4403f0 and its callers):
 //  * "name {" ... "}" is one entry. One action may have many entries; any of them triggers it.
@@ -100,6 +100,9 @@ namespace I76Pad
         public bool OnlySendToGame = true;
         public Dictionary<string, PadInput> SenderNormal = new Dictionary<string, PadInput>(StringComparer.OrdinalIgnoreCase);
         public Dictionary<string, PadInput> SenderShift = new Dictionary<string, PadInput>(StringComparer.OrdinalIgnoreCase);
+        // Actions whose normal button keeps working while Shift is held (no "- Shift" line),
+        // so you can hold main fire and fire a shifted gun at the same time.
+        public HashSet<string> KeepWithShift = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "weapon_fire" };
 
         public const string FileName = "controller-setup.ini";
 
@@ -124,6 +127,11 @@ namespace I76Pad
                     else if (k == "shift") { s.ShiftKnown = true; if (PadInput.TryParse(v, out p)) s.Shift = p; }
                     else if (k == "labels") s.Labels = v;
                     else if (k == "onlysendtogame") s.OnlySendToGame = v != "0";
+                    else if (k == "keepwithshift")
+                    {
+                        s.KeepWithShift.Clear();
+                        foreach (var id in v.Split(new[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries)) s.KeepWithShift.Add(id);
+                    }
                 }
                 else if (section == "keys" && PadInput.TryParse(v, out p))
                 {
@@ -144,6 +152,8 @@ namespace I76Pad
             sb.AppendLine("shift=" + (Shift.IsSet ? Shift.MapName : "none"));
             sb.AppendLine("labels=" + Labels);
             sb.AppendLine("onlysendtogame=" + (OnlySendToGame ? "1" : "0"));
+            sb.AppendLine("; Buttons that keep working while Shift is held (comma-separated action names)");
+            sb.AppendLine("keepwithshift=" + string.Join(",", KeepWithShift.ToArray()));
             sb.AppendLine("[keys]");
             foreach (var kv in SenderNormal) sb.AppendLine(kv.Key + "=" + kv.Value.MapName);
             foreach (var kv in SenderShift) sb.AppendLine(kv.Key + ".shift=" + kv.Value.MapName);
@@ -279,7 +289,7 @@ namespace I76Pad
                         else
                         {
                             o.Add("   + " + Dev + "  " + n.MapName);
-                            if (Shift.IsSet && shiftedInputs.Contains(n)) o.Add("   - " + Dev + "  " + Shift.MapName);
+                            if (Shift.IsSet && shiftedInputs.Contains(n) && !st.KeepWithShift.Contains(a.Id)) o.Add("   - " + Dev + "  " + Shift.MapName);
                         }
                         o.Add("}");
                     }
@@ -354,3 +364,4 @@ namespace I76Pad
         }
     }
 }
+
