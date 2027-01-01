@@ -118,6 +118,18 @@ namespace I76Pad
             N("toggle_binoculars", "Binoculars");
             Analog("pilot_yaw_delta", "Look left / right (analog, untested)", "Push the stick RIGHT now", true, true);
             Analog("pilot_pitch", "Look up / down (analog, untested)", "Push the stick UP now", false, true);
+            // Chase (third-person) camera: nitro.exe rate actions, range -10..10, same game pairing as
+            // the Look right / Look up rows (track_yaw_plus, track_pitch_plus). Right-click to reverse.
+            Analog("track_yaw_delta", "Turn chase camera left / right (right stick)", "Push the stick RIGHT now", false, true);
+            Analog("track_pitch_delta", "Tilt chase camera up / down (right stick)", "Push the stick UP now", false, true);
+
+            group = "Menus (in-game Esc menu)";
+            // nitro.exe menu actions. Analog ones take a stick only: the game reads a button bound
+            // to an analog action as a bit mask, not a value, so the D-pad can't drive them.
+            Analog("menu_item", "Menu up / down (stick)", "Push the stick DOWN now", false, true);
+            Analog("menu_value", "Menu left / right (stick)", "Push the stick RIGHT now", false, true);
+            N("menu_enter", "Menu select");
+            N("menu_abort", "Menu back");
 
             group = "Screens and other";
             N("show_map", "Map");
@@ -169,4 +181,5 @@ namespace I76Pad
         };
     }
 }
+
 
