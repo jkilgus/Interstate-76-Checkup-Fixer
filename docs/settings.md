@@ -16,7 +16,10 @@ each spot first, so it refuses an exe that was not built with those patches.
 | ScrubDistance (1-2) | 120 units | 120*n at 0xC3E58 |
 | RoadDistance (1-6) | 450 units | 450*n at 0xC4368 |
 | FrameRate (20-120) | 20 = stock | 1/fps at nitpatch.dll 0x1A54 |
-| GroundFixes (on / off) | | picks the base build with or without MIRROR, DIAG, TRIPHYS, ZBUF and EDGES (launcher). Builds: `make_nitro_build.py` with `MIRROR-DIAG-TRIPHYS-ZBUF-EDGES`, or `tools/make_fixed.sh` on a finished CLOCK build; same bytes. In the kit, on by default |
+| VSync (on / off) | | off: the `nosync` zglide (`patch_zglide_nosync.py`) and the `nosync` dgVoodoo conf; both are needed (launcher) |
+| AllCores (on / off) | | on: `ddraw.ini.multicore`, which has `singlecpu=false` under `[nitro]`. cnc-ddraw otherwise pins the game to one core, where the graphics driver's own thread held it up for about 33 ms at a time (launcher) |
+| GroundFixes (on / off) | | picks the base build with or without `MIRROR-DIAG-TRIPHYS-ZBUF-EDGES`, `STEER`, `ROADTRI` and, in 16:9, `HUDTEX` (launcher; `make_nitro_build.py`). On by default |
+| GroundGrit (on / off) | | the same build with or without `DETAIL2`: a grey grit layer on `tp07` ground near the camera, made from ambientCG Ground079S, CC0 (launcher) |
 | Widescreen (16:9 / off) | | picks the widescreen or the 4:3 base build (launcher) |
 
 The base must be a build with LOD, OBJ, VIEW, VTX2, TEX, SCRUB2 and CLOCK (see

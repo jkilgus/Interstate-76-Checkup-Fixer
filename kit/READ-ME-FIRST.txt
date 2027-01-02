@@ -6,7 +6,11 @@ What you get
     sharper ground further out, desert scrub twice as far
   - Steady ground: hills no longer change shape as you drive up to them or around a corner,
     dirt doesn't poke up through the road, buildings and cars don't show through hills, and
-    the wheels follow the ground you see (potholes included)
+    the wheels follow the ground you see (potholes included). Roads keep their shape too.
+  - Fine grit on the red Ruins dirt close to the car, instead of a smear
+  - The hand on the steering wheel follows your steering (it used to stick at 60 FPS)
+  - Much steadier frame rate: the small hitches are gone, and in widescreen the dashboard no
+    longer holds up the graphics card
   - 60 FPS with the game speed fixed (clouds, camera, death cam, flamethrower, mortar arc and
     computer drivers no longer speed up with the frame rate)
   - A real 1600x1200 picture: the dashboard, HUD and menus are sharp, not 640x480 blown up
@@ -47,8 +51,13 @@ Play
   PLAY-custom-settings-glide-cncddraw-menus.bat
       START HERE. Glide, 60 FPS, widescreen. Reads i76-settings.ini in the same folder:
       open it in Notepad to change detail distances, the frame rate, or Widescreen = off.
-      This is the launcher with the steady ground. GroundFixes = off gives you the ground as it
-      was. The fixes change how the wheels meet the ground a little, so for a fair multiplayer
+      This is the launcher with everything in it. The other switches in that file:
+        FrameRate   = 60    up to 120; 90 is play-tested
+        VSync       = off   on = no tearing, but never faster than your screen
+        AllCores    = on    try off if the game crashes or freezes (the small hitches come back)
+        GroundGrit  = on    off = the original dirt (needs GroundFixes = on)
+        GroundFixes = on    off = ground, roads, steering hand and dashboard as they were
+      The ground fixes change how the wheels meet the ground a little, so for a fair multiplayer
       race, have everyone use the same setting. Not tested in multiplayer yet.
 
   B2-LOD8-OBJ8-VIEW4-MEM-VTX2-TEX3-SCRUB2-CLOCK5-RES1600-WIDE169C-FPS60-glide-cncddraw-menus.bat
@@ -81,14 +90,18 @@ Sound fix
 
 Picture settings
   The installer sizes the picture for your screen. To change it, edit dgVoodoo.conf
-  (4:3 and Direct3D) or dgVoodoo.conf.wide169 (widescreen) in the patched folder: the
-  "Resolution" lines. "Antialiasing = 8x" there is heavy on weak graphics cards; 4x or off helps.
+  (4:3 and Direct3D) or dgVoodoo.conf.wide169 (widescreen) in the patched folder. With
+  VSync = off, PLAY-custom uses dgVoodoo.conf.nosync and dgVoodoo.conf.wide169nosync. The
+  lines are called "Resolution". "Antialiasing = 8x" there is heavy on weak graphics cards;
+  4x or off helps.
 
 Uninstall
   Delete the patched folder. If you switched the sound fix on, run OPTIONAL-sound-fix-OFF.bat
   first. Nothing else was touched.
 
 Known rough edges at 60 FPS
+  The newest fixes (dirt grit, steering hand, roads, no hitches) have been played in widescreen
+  only, not in 4:3 yet.
   Near-vertical road cuts can still flip a car or throw it in the air.
   Explosion animations and the mission title card run fast, homing missiles are untested.
   The floating dashboard's gauges are small at 1600x1200. Mouse clicks on the scaled Escape
@@ -100,7 +113,8 @@ Credits
       https://github.com/jkilgus/Interstate-76-Checkup-Fixer     https://elchompo.com/i76
   Built on the 2019 Nitro patch by UCyborg (timing fix) and the community netcode work.
   Mirror fixes ported from the Interstate '76 Ultimate Patch by Andy (codingandy.com) and
-  i76-everywhere by James Valentine. dgVoodoo2 by Dege. cnc-ddraw by FunkyFr3sh.
+  i76-everywhere by James Valentine. Dirt grit made from Ground079S by ambientCG.com (CC0).
+  dgVoodoo2 by Dege. cnc-ddraw by FunkyFr3sh.
   Thanks to Interstate SeventyFix for the original developer names research:
       https://github.com/InterstateSeventyFix/I76-Symbol-Research
   MIT licence (kit\LICENSE.txt). Interstate '76 belongs to its owners; you need your own copy.

@@ -10,7 +10,7 @@ as a small patch file (kit/patches/*.json): "copy these ranges of your own file,
 these new bytes in between". The installer in kit/ (install.ps1, Windows PowerShell
 5.1, nothing to install) replays them on the player's own files and checks the result.
 
-Needs python3, nasm (widescreen), and PowerShell for the zglide texture fix. With a third
+Needs python3 with keystone-engine, nasm (widescreen), and PowerShell for the zglide texture fix. With a third
 argument, a file found in that folder is used instead of being built, but only if it has
 the play-tested hash; so a PC without nasm can make the kit too, and the result is the same.
 """
@@ -41,10 +41,14 @@ TARGETS = {
         ("nitro.exe", "ba28b2d1b9f83d77ed4ba8ba54e6f6215a3d3077996dc14c57b267bfa85eb26f"),
     "nitro.lod8obj8view4memvtx2tex3scrub2mirrorclock5res1600wide169c.exe":
         ("nitro.exe", "2aeca61003404507ab9048a5aa8776ca4f532df4603b24db5bfc0df43f72d801"),
-    "nitro.lod8obj8view4memvtx2tex3scrub2mirrordiagtriphyszbufclock5res1600.exe":
-        ("nitro.exe", "6796742436dafedd32227e0c5352f9e6a2d804579645565272a86083c5fe5c2f"),
-    "nitro.lod8obj8view4memvtx2tex3scrub2mirrordiagtriphyszbufclock5res1600wide169c.exe":
-        ("nitro.exe", "db992212b65ded5ad3b75121b6685e68b4a75e98b4e3bb1ce6e606142ed6a88e"),
+    "nitro.lod8obj8view4memvtx2tex3scrub2mirrordiagtriphyszbufdetail2hudtexsteerroadtriclock5res1600wide169c.exe":
+        ("nitro.exe", "ef709d7e55b669e8a3df78446a3e4142e34056c24fd7ddc2d25b4a5c94c12407"),
+    "nitro.lod8obj8view4memvtx2tex3scrub2mirrordiagtriphyszbufhudtexsteerroadtriclock5res1600wide169c.exe":
+        ("nitro.exe", "163ef256fe3e2561b9584ba7666695c84601f4c46321242ccf66fcb76099a7ca"),
+    "nitro.lod8obj8view4memvtx2tex3scrub2mirrordiagtriphyszbufdetail2steerroadtriclock5res1600.exe":
+        ("nitro.exe", "d9fc95d46414a5fbbfafc0fa8d21262185f701c8384590db778bac008f083ec0"),
+    "nitro.lod8obj8view4memvtx2tex3scrub2mirrordiagtriphyszbufsteerroadtriclock5res1600.exe":
+        ("nitro.exe", "037ea9a6b1b75bf6e7526c8872abcd3ad9aaf8e2eaf2955c5346e2cbfb280741"),
     "nitro.lod8obj8view4memvtx2tex3scrub2clock5res1600d3dres.exe":
         ("nitro.exe", "4ddd10310a3239d3eb58d6d89327c406c1eae2a0ca1daead0f70e5785340ce0a"),
     "nitpatch.fps60.dll":
@@ -55,6 +59,10 @@ TARGETS = {
         ("zglide.dll", "551229e1007790945ab6ecdfda0d114bbb55e76982c69212cf8c941c27548531"),
     "zglide.wide169b.dll":
         ("zglide.dll", "ee0a88f8f71e8eaa262dfcdc1d710127facf24945c5279a1a55c53c15552a553"),
+    "zglide.res1600nosync.dll":
+        ("zglide.dll", "7cf1a0fa4f8630793d29760550bd5e27a1d66313d1ec1d4461d60e58fdeb9601"),
+    "zglide.wide169bnosync.dll":
+        ("zglide.dll", "d04d6bc713c92de828d293a10f314e6f0197a82c43820657bd60dfe469e298a8"),
     "zdx5draw.res1600.dll":
         ("zdx5draw.dll", "9dcb117ab78228302879c18e42caca5ff964b356bf13fb0dd0310455919651ac"),
 }
@@ -153,7 +161,9 @@ def build_targets(game, work, built):
     w = lambda name: os.path.join(work, name)
     nitro = os.path.join(game, "nitro.exe")
     for build in ("CLOCK5-RES1600", "CLOCK5-RES1600-WIDE169C", "MIRROR-CLOCK5-RES1600-WIDE169C", "CLOCK5-RES1600-D3DRES",
-                  FIXES + "-CLOCK5-RES1600", FIXES + "-CLOCK5-RES1600-WIDE169C"):
+                  FIXES + "-DETAIL2-STEER-ROADTRI-CLOCK5-RES1600", FIXES + "-STEER-ROADTRI-CLOCK5-RES1600",
+                  FIXES + "-DETAIL2-HUDTEX-STEER-ROADTRI-CLOCK5-RES1600-WIDE169C",
+                  FIXES + "-HUDTEX-STEER-ROADTRI-CLOCK5-RES1600-WIDE169C"):
         name = BASE + "-" + build
         # the play-tested files were named before EDGES had a name of its own
         target = "nitro.%s.exe" % name.lower().replace("-edges", "").replace("-", "")
@@ -165,6 +175,8 @@ def build_targets(game, work, built):
     run([shutil.which("pwsh") or "powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", t("patch-zglide.ps1"), "-In", os.path.join(game, "zglide.dll"), "-Out", w("zglide.patched.dll")])
     run([py, t("patch_zglide_screen.py"), w("zglide.patched.dll"), w("zglide.res1600.dll"), "1600", "1200"])
     run([py, t("patch_zglide_screen.py"), w("zglide.patched.dll"), w("zglide.wide169b.dll"), "1600", "1200", "16", "9"])
+    for n in ("res1600", "wide169b"):
+        run([py, t("patch_zglide_nosync.py"), w("zglide.%s.dll" % n), w("zglide.%snosync.dll" % n)])
     run([py, t("patch_zdx5draw_screen.py"), os.path.join(game, "zdx5draw.dll"), w("zdx5draw.res1600.dll"), "1600", "1200"])
 
 
@@ -211,7 +223,8 @@ def main():
     files.append((top + "/kit/LICENSE.txt", os.path.join(REPO, "LICENSE")))
     for n in sorted(os.listdir(patches)):
         files.append((top + "/kit/patches/" + n, os.path.join(patches, n)))
-    for n in ("dgVoodoo.conf", "dgVoodoo.conf.wide169", "dgVoodoo.conf.d3d1600", "ddraw.ini"):
+    for n in ("dgVoodoo.conf", "dgVoodoo.conf.wide169", "dgVoodoo.conf.d3d1600", "dgVoodoo.conf.nosync",
+              "dgVoodoo.conf.wide169nosync", "ddraw.ini", "ddraw.ini.multicore"):
         files.append((top + "/kit/configs/" + n, os.path.join(REPO, "configs", n)))
     for n in KIT_LAUNCHERS + ["i76-settings.ini"]:
         files.append((top + "/kit/launchers/" + n, os.path.join(REPO, "launchers", n)))

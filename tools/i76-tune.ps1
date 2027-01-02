@@ -71,7 +71,7 @@ $road = Get-Num $s 'RoadDistance' 4 1 6
 $fps = Get-Num $s 'FrameRate' 60 20 120
 
 [byte[]]$exe = [IO.File]::ReadAllBytes($BaseExe)
-if ($exe.Length -ne 1074176) { throw "$BaseExe is not a clock-patched build (size $($exe.Length))" }
+if ($exe.Length -lt 1074176) { throw "$BaseExe is not a clock-patched build (size $($exe.Length))" }
 
 # terrain detail rings: mov [0x5009a8], ring / mov [0x5009ac], tolerance, in two routines
 Test-Bytes $exe 0x94BD2 'c705a8095000' 'terrain rings'

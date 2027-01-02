@@ -276,9 +276,9 @@ $h169 = $sh; $w169 = [int][Math]::Round($sh * 16 / 9)
 if ($w169 -gt $sw) { $w169 = $sw; $h169 = [int][Math]::Round($sw * 9 / 16) }
 Say "  screen ${sw}x${sh}: 4:3 picture drawn at ${w43}x${h43}, widescreen at ${w169}x${h169}"
 $latin = [Text.Encoding]::GetEncoding(28591)
-foreach ($n in @('dgVoodoo.conf', 'dgVoodoo.conf.wide169', 'dgVoodoo.conf.d3d1600', 'ddraw.ini')) {
+foreach ($n in @('dgVoodoo.conf', 'dgVoodoo.conf.wide169', 'dgVoodoo.conf.d3d1600', 'dgVoodoo.conf.nosync', 'dgVoodoo.conf.wide169nosync', 'ddraw.ini', 'ddraw.ini.multicore')) {
     $text = [IO.File]::ReadAllText((Join-Path (Join-Path $kit 'configs') $n), $latin)
-    if ($n -ne 'ddraw.ini') {
+    if ($n -notlike 'ddraw.ini*') {
         $text = $text.Replace('= 3840x2160', "= ${w169}x${h169}").Replace('= 2880x2160', "= ${w43}x${h43}")
     }
     $t = Join-Path $Dest $n
@@ -390,7 +390,7 @@ if (-not $wrappersOk) {
 Say "Your patched game is in: $Dest"
 Say 'To play, open that folder and run:'
 Say '    PLAY-custom-settings-glide-cncddraw-menus.bat'
-Say 'It reads i76-settings.ini (next to it): detail distances, frame rate, GroundFixes = on or off, Widescreen = 16:9 or off.'
+Say 'It reads i76-settings.ini (next to it): detail distances, frame rate, VSync, GroundFixes = on or off, Widescreen = 16:9 or off.'
 Say 'Leave the black launcher window open while you play. Other launchers: see READ-ME-FIRST.txt.'
 if ($appOk) { Say 'Controller: run I76ControllerSetup.exe in that folder.' }
 Say 'In the game, set Options > Graphics detail sliders to the top (Terrain Resolution High, Visibility Range max).'
