@@ -73,7 +73,7 @@ function Stop-Kit([string]$text) {
 }
 
 Say "Interstate '76 Nitro community kit"
-Say 'Pop-in fixes, 60 FPS, real 1600x1200, 16:9 widescreen, Glide and Direct3D, controller setup.'
+Say 'Pop-in and terrain fixes, 60 FPS, real 1600x1200, 16:9 widescreen, Glide and Direct3D, controller setup.'
 
 # ---------------------------------------------------------------- where is the game
 Step 'Finding your game'
@@ -296,7 +296,20 @@ Step 'Launchers'
 Copy-Item (Join-Path $kit 'i76-tune.ps1') (Join-Path $Dest 'i76-tune.ps1') -Force
 foreach ($f in (Get-ChildItem (Join-Path $kit 'launchers'))) {
     $t = Join-Path $Dest $f.Name
-    if ($f.Name -eq 'i76-settings.ini' -and (Test-Path $t)) { Say '  kept your i76-settings.ini'; continue }
+    if ($f.Name -eq 'i76-settings.ini' -and (Test-Path $t)) {
+        Say '  kept your i76-settings.ini'
+        # settings that came with a later kit: add their lines, leave everything else as it is
+        $mine = [IO.File]::ReadAllText($t, $latin)
+        foreach ($line in [IO.File]::ReadAllLines($f.FullName, $latin)) {
+            if ($line -match '^\s*(\w+)\s*=' -and $mine -notmatch ('(?m)^\s*' + $Matches[1] + '\s*=')) {
+                if (-not $mine.EndsWith("`n")) { $mine += "`r`n" }
+                $mine += $line + "`r`n"
+                [IO.File]::WriteAllText($t, $mine, $latin)
+                Say ('  added the new setting: ' + $line.Trim())
+            }
+        }
+        continue
+    }
     Copy-Item $f.FullName $t -Force
     Say ('  ' + $f.Name)
 }
@@ -377,7 +390,7 @@ if (-not $wrappersOk) {
 Say "Your patched game is in: $Dest"
 Say 'To play, open that folder and run:'
 Say '    PLAY-custom-settings-glide-cncddraw-menus.bat'
-Say 'It reads i76-settings.ini (next to it): detail distances, frame rate, Widescreen = 16:9 or off.'
+Say 'It reads i76-settings.ini (next to it): detail distances, frame rate, GroundFixes = on or off, Widescreen = 16:9 or off.'
 Say 'Leave the black launcher window open while you play. Other launchers: see READ-ME-FIRST.txt.'
 if ($appOk) { Say 'Controller: run I76ControllerSetup.exe in that folder.' }
 Say 'In the game, set Options > Graphics detail sliders to the top (Terrain Resolution High, Visibility Range max).'

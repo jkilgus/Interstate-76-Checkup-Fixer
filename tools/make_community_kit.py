@@ -2,7 +2,7 @@
 """Build the community kit zip: everything a player with the patched Nitro pack needs
 to get the tested builds, WITHOUT any game file in it.
 
-    python3 make_community_kit.py <stock I76Nitro folder> <out.zip>
+    python3 make_community_kit.py <stock I76Nitro folder> <out.zip> [folder with built files]
 
 It builds the tested files from the stock ones with the patch scripts in this folder,
 checks them against the hashes of the files that were play-tested, and stores each one
@@ -10,7 +10,9 @@ as a small patch file (kit/patches/*.json): "copy these ranges of your own file,
 these new bytes in between". The installer in kit/ (install.ps1, Windows PowerShell
 5.1, nothing to install) replays them on the player's own files and checks the result.
 
-Needs python3, nasm, and PowerShell (pwsh) for the zglide texture fix.
+Needs python3, nasm (widescreen), and PowerShell for the zglide texture fix. With a third
+argument, a file found in that folder is used instead of being built, but only if it has
+the play-tested hash; so a PC without nasm can make the kit too, and the result is the same.
 """
 import hashlib
 import json
@@ -24,6 +26,7 @@ import zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 BASE = "LOD8-OBJ8-VIEW4-MEM-VTX2-TEX3-SCRUB2"
+FIXES = "MIRROR-DIAG-TRIPHYS-ZBUF-EDGES"  # GroundFixes = on in i76-settings.ini
 STOCK = {
     "nitro.exe": "cd0b7b20fd65647b00c12c8c57c49030ea817c427ea3306b7c7bc87688ea2d58",
     "nitpatch.dll": "a9a1898ef827698b8ef862733df0040a0b038cb1469b1a5061549cc77b9e1d51",
@@ -38,6 +41,10 @@ TARGETS = {
         ("nitro.exe", "ba28b2d1b9f83d77ed4ba8ba54e6f6215a3d3077996dc14c57b267bfa85eb26f"),
     "nitro.lod8obj8view4memvtx2tex3scrub2mirrorclock5res1600wide169c.exe":
         ("nitro.exe", "2aeca61003404507ab9048a5aa8776ca4f532df4603b24db5bfc0df43f72d801"),
+    "nitro.lod8obj8view4memvtx2tex3scrub2mirrordiagtriphyszbufclock5res1600.exe":
+        ("nitro.exe", "6796742436dafedd32227e0c5352f9e6a2d804579645565272a86083c5fe5c2f"),
+    "nitro.lod8obj8view4memvtx2tex3scrub2mirrordiagtriphyszbufclock5res1600wide169c.exe":
+        ("nitro.exe", "db992212b65ded5ad3b75121b6685e68b4a75e98b4e3bb1ce6e606142ed6a88e"),
     "nitro.lod8obj8view4memvtx2tex3scrub2clock5res1600d3dres.exe":
         ("nitro.exe", "4ddd10310a3239d3eb58d6d89327c406c1eae2a0ca1daead0f70e5785340ce0a"),
     "nitpatch.fps60.dll":
@@ -134,23 +141,35 @@ def apply_delta(src, ops, size):
     return bytes(out)
 
 
-def build_targets(game, work):
+def build_targets(game, work, built):
+    have = set()
+    for target, (_, want) in TARGETS.items():
+        p = os.path.join(built, target) if built else ""
+        if p and os.path.exists(p) and sha(open(p, "rb").read()) == want:
+            shutil.copyfile(p, os.path.join(work, target))
+            have.add(target)
     py = sys.executable
     t = lambda name: os.path.join(HERE, name)
     w = lambda name: os.path.join(work, name)
     nitro = os.path.join(game, "nitro.exe")
-    for build in ("CLOCK5-RES1600", "CLOCK5-RES1600-WIDE169C", "MIRROR-CLOCK5-RES1600-WIDE169C", "CLOCK5-RES1600-D3DRES"):
+    for build in ("CLOCK5-RES1600", "CLOCK5-RES1600-WIDE169C", "MIRROR-CLOCK5-RES1600-WIDE169C", "CLOCK5-RES1600-D3DRES",
+                  FIXES + "-CLOCK5-RES1600", FIXES + "-CLOCK5-RES1600-WIDE169C"):
         name = BASE + "-" + build
-        run([py, t("make_nitro_build.py"), nitro, name, w("nitro.%s.exe" % name.lower().replace("-", ""))])
+        # the play-tested files were named before EDGES had a name of its own
+        target = "nitro.%s.exe" % name.lower().replace("-edges", "").replace("-", "")
+        if target not in have:
+            run([py, t("make_nitro_build.py"), nitro, name, w(target)])
+    if all(n in have for n in TARGETS if n.endswith(".dll")):
+        return
     run([py, t("patch_nitpatch_fps.py"), os.path.join(game, "nitpatch.dll"), w("nitpatch.fps60.dll"), "60"])
-    run(["pwsh", "-NoProfile", "-File", t("patch-zglide.ps1"), "-In", os.path.join(game, "zglide.dll"), "-Out", w("zglide.patched.dll")])
+    run([shutil.which("pwsh") or "powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", t("patch-zglide.ps1"), "-In", os.path.join(game, "zglide.dll"), "-Out", w("zglide.patched.dll")])
     run([py, t("patch_zglide_screen.py"), w("zglide.patched.dll"), w("zglide.res1600.dll"), "1600", "1200"])
     run([py, t("patch_zglide_screen.py"), w("zglide.patched.dll"), w("zglide.wide169b.dll"), "1600", "1200", "16", "9"])
     run([py, t("patch_zdx5draw_screen.py"), os.path.join(game, "zdx5draw.dll"), w("zdx5draw.res1600.dll"), "1600", "1200"])
 
 
 def main():
-    if len(sys.argv) != 3:
+    if len(sys.argv) not in (3, 4):
         sys.exit(__doc__)
     game, out_zip = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
     stock = {}
@@ -160,7 +179,7 @@ def main():
             sys.exit("%s in %s is not the patched Nitro pack's file" % (name, game))
 
     work = tempfile.mkdtemp(prefix="i76kit-")
-    build_targets(game, work)
+    build_targets(game, work, os.path.abspath(sys.argv[3]) if len(sys.argv) == 4 else None)
 
     patches = os.path.join(REPO, "kit", "patches")
     shutil.rmtree(patches, ignore_errors=True)
@@ -209,7 +228,7 @@ def main():
             data = open(path, "rb").read()
             if arc.lower().endswith(crlf) and not arc.endswith("ddraw.ini"):
                 data = data.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
-            info = zipfile.ZipInfo(arc, date_time=(2026, 12, 31, 12, 0, 0))
+            info = zipfile.ZipInfo(arc, date_time=(2027, 1, 2, 12, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o644 << 16
             z.writestr(info, data)

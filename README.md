@@ -54,7 +54,8 @@ Starting point is the patched Nitro pack, see [docs/nitro-inventory.md](docs/nit
 - [x] Community kit: one zip, patches a copy of the player's own Nitro folder ([kit/](kit/README.md))
 - [x] Settings file for the detail distances ([docs/settings.md](docs/settings.md))
 - [~] Rear-view mirror: stopped cars missing, short range. Patch built, waiting on a drive ([docs/mirror.md](docs/mirror.md))
-- [~] Things showing through hills: the game never turned its depth buffer on. Patch built and bench-tested, waiting on a drive ([docs/depth-buffer.md](docs/depth-buffer.md))
+- [x] Things showing through hills: the game never turned its depth buffer on. Patched and played ([docs/depth-buffer.md](docs/depth-buffer.md))
+- [x] Hills and road cuts changing shape as you drive, dirt coming through roads, potholes you don't see: patched, play-tested on Taurus's first mission and Ruins ([docs/terrain-mismatch.md](docs/terrain-mismatch.md))
 - [ ] Joystick, wheel and modern gamepad input
 - [ ] Find the install (GOG, Steam, CD, this pack) and tell I'76 apart from Nitro
 

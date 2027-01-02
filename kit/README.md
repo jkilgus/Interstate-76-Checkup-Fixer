@@ -3,10 +3,11 @@
 The zip players download: `INSTALL.bat`, the installer (`install.ps1`, Windows PowerShell 5.1,
 nothing to install), a read-me, and `patches/`. No game files.
 
-`python3 tools/make_community_kit.py <stock I76Nitro folder> <out.zip>` builds it: it makes
+`python3 tools/make_community_kit.py <stock I76Nitro folder> <out.zip> [folder with built files]` builds it: it makes
 the tested files from the stock ones with the scripts in `tools/`, checks them against the
 SHA-256 of the files that were play-tested, and writes each as a patch in `patches/` ("copy
-these ranges of your own file, put these new bytes in between"). The zip also takes the five
+these ranges of your own file, put these new bytes in between"). Without nasm, give it a folder that already has
+the built files: it uses the ones whose SHA-256 matches. The zip also takes the five
 current launchers and `i76-settings.ini` from `launchers/`, the wrapper settings from
 `configs/`, `tools/i76-tune.ps1` and the controller app's source from `controller-setup/`.
 

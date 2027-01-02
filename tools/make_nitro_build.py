@@ -25,6 +25,9 @@ Pieces, applied in this order whatever order you write them in:
              smoothed copy of them (needs a CLOCK piece)
     ZBUF     a working depth buffer in Glide, so things no   patch_nitro_depth.py
              longer show through hills (needs a CLOCK piece)
+    EDGES    square edges count in the terrain detail test,  patch_nitro_edges.py
+             full detail within 200 units, polygon corner limits
+             (needs DIAG, TRIPHYS and ZBUF)
     CLOCKn   precise clock + per-second fixes                patch_nitro_clock.py
     RESnnnn  real internal resolution in Glide (RES1024,     patch_nitro_res.py
              RES1600; needs the matching zglide copy)
@@ -63,7 +66,7 @@ def steps_for(name):
         m = re.fullmatch(r"(LOD|OBJ|VIEW|TEX)(\d+)", part)
         if m:
             want[m.group(1)] = m.group(2)
-        elif part in ("MEM", "VTX", "VTX2", "SCRUB2", "ROAD", "MIRROR", "DIAG", "TRIPHYS", "ZBUF"):
+        elif part in ("MEM", "VTX", "VTX2", "SCRUB2", "ROAD", "MIRROR", "DIAG", "TRIPHYS", "ZBUF", "EDGES"):
             want["VTX" if part.startswith("VTX") else part] = part
         elif re.fullmatch(r"CLOCK\d*", part):
             want["CLOCK"] = part
@@ -122,6 +125,10 @@ def steps_for(name):
         if "CLOCK" not in want:
             sys.exit("ZBUF needs a CLOCK piece (it uses the code space CLOCK adds)")
         s.append(("patch_nitro_depth.py", []))
+    if "EDGES" in want:
+        if not ("DIAG" in want and "TRIPHYS" in want and "ZBUF" in want):
+            sys.exit("EDGES needs DIAG, TRIPHYS and ZBUF")
+        s.append(("patch_nitro_edges.py", []))
     return s
 
 

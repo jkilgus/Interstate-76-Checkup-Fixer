@@ -16,7 +16,7 @@ each spot first, so it refuses an exe that was not built with those patches.
 | ScrubDistance (1-2) | 120 units | 120*n at 0xC3E58 |
 | RoadDistance (1-6) | 450 units | 450*n at 0xC4368 |
 | FrameRate (20-120) | 20 = stock | 1/fps at nitpatch.dll 0x1A54 |
-| GroundFixes (on / off) | | picks the base build with or without MIRROR, DIAG, TRIPHYS, ZBUF and EDGES (launcher; `tools/make_fixed.sh` makes it, 16:9 and 4:3). Play copy only so far, not in the kit |
+| GroundFixes (on / off) | | picks the base build with or without MIRROR, DIAG, TRIPHYS, ZBUF and EDGES (launcher). Builds: `make_nitro_build.py` with `MIRROR-DIAG-TRIPHYS-ZBUF-EDGES`, or `tools/make_fixed.sh` on a finished CLOCK build; same bytes. In the kit, on by default |
 | Widescreen (16:9 / off) | | picks the widescreen or the 4:3 base build (launcher) |
 
 The base must be a build with LOD, OBJ, VIEW, VTX2, TEX, SCRUB2 and CLOCK (see
