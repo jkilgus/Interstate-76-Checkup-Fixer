@@ -89,7 +89,7 @@ The original has the same weakness, it just rarely puts that much detail beside 
 - a square with more than 24 corners is drawn as triangles by the game's own fallback (`0x49706c`, room
   for 97), hook at `0x496de3`, code at VA `0x4c0ec8`.
 
-Tested at the crash spot in 84 views and in 220 views along Ruins' roads: no crash, never more than 24
+Tested at the crash spot in 84 views and in 220 views along Ruins' roads: no crash (also 940 views on the bumpiest ground, pothole field included), never more than 25
 corners. With the limits switched off in the running game it crashed there at the same address. 50 to 54
 fps in one view near that spot, the detail radius makes no difference to it. Tools: `corners.py`,
 and `ruinz.py` with `startruins.sh`, which load a race's ground in Instant Melee.
