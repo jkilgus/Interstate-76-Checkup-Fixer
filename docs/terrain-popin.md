@@ -78,6 +78,22 @@ through the corner in steps of about 1 unit: no ground pops in the frames that c
 five spots there and on Drag & Jump with the radius at 36 and 42 cells; at 50 cells one spot fell to 55.
 A radius that grows with the square's size cost far more (45 fps and less for a similar distance).
 
+**Corner limits (same patch, third part).** Every small square beside a merged one adds its corners to
+it. The view cutting code (`0x46bae0`) copies the polygon to a stack buffer for 68 corners without a
+check, and the screen cutting code after it (`0x46a990`) adds up to four copies in room for 134. Full
+detail beside a flat 32-cell square made 70 corners and crashed on Ruins (`c0000005` at `0x46beea`).
+The original has the same weakness, it just rarely puts that much detail beside a big square. Now:
+
+- squares of 32 cells and up are always split (one byte at `0x4962a5`, the game did that from 64), so a
+  square can't have more than 64 corners;
+- a square with more than 24 corners is drawn as triangles by the game's own fallback (`0x49706c`, room
+  for 97), hook at `0x496de3`, code at VA `0x4c0ec8`.
+
+Tested at the crash spot in 84 views and in 220 views along Ruins' roads: no crash, never more than 24
+corners. With the limits switched off in the running game it crashed there at the same address. 50 to 54
+fps in one view near that spot, the detail radius makes no difference to it. Tools: `corners.py`,
+and `ruinz.py` with `startruins.sh`, which load a race's ground in Instant Melee.
+
 `drive.py` and `drivecheck.py` step along a curved path and score the frames (the score is noisy, look at
 the sheet), `nearab.py` weighs radius against frame rate in the running game.
 

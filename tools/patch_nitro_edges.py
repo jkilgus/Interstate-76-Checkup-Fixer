@@ -17,6 +17,13 @@ corners carry light. The game only always splits a square when the camera is ove
 (2 * d^2 < S^2). That becomes d < RADIUS for every size, so the change happens RADIUS cells away
 (5 units each) and not beside the car. Code and constant at VA 0x4c0eb0, called from 0x49632e.
 
+Third part: limits on a merged square's corners. Every small square beside a merged one adds its
+corners to it, and the view cutting code (0x46bae0) has a stack buffer for 68 with no check. Full
+detail beside a flat 32-cell square made 70 and crashed on Ruins. Squares of 32 cells and up are now
+always split (the game did that from 64), so 64 corners is the most there can be, and a square with
+more than MAXC corners is drawn as triangles by the game's own fallback (0x49706c). Code at VA
+0x4c0ec8, called from 0x496de3.
+
 usage: patch_nitro_edges.py in.exe out.exe [RADIUS in cells, default 40]
 """
 import hashlib
@@ -26,6 +33,8 @@ import sys
 BASE = 0x400C00                    # VA - file offset in .text
 LOOP, TAIL, END = 0x4C0F88, 0x4C0F00, 0x4C1000
 NEAR_VA, NEAR_HOOK, NEAR_OLD = 0x4C0EB0, 0x49632E, "d9442414" "dcc0"    # fld [esp+0x14] (d^2) / fadd st,st
+BIG, MAXC = 0x4962A3, 24                                   # cmp ebx,0x20 (half the size in cells)
+CAP_VA, CAP_HOOK, CAP_OLD, FAN = 0x4C0EC8, 0x496DE3, "3bd9" "0f8581020000", 0x49706C    # cmp ebx,ecx / jne FAN
 HOOK, HOOK_OLD = 0x496511, "d9442410" "d81db04f4c00"      # fld [esp+0x10] / fcomp [0x4c4fb0]
 SPLIT, HEIGHT, VERTS, HALF = 0x496643, 0x494FE0, 0x653FA0, 0x4C5014
 
@@ -70,6 +79,12 @@ def near(r):
     return c.ljust(20, b"\x90") + struct.pack("<f", 1 / (r * r))
 
 
+def cap():
+    c = bytes.fromhex("3bd9" "0f85") + rel(CAP_VA + 2, 6, FAN)
+    c += bytes([0x83, 0xFF, MAXC]) + b"\x0F\x8F" + rel(CAP_VA + 11, 6, FAN)      # cmp edi (corners),MAXC / jg
+    return c + b"\xE9" + rel(CAP_VA + len(c), 5, CAP_HOOK + 8)
+
+
 def main():
     if len(sys.argv) not in (3, 4):
         sys.exit(__doc__)
@@ -79,11 +94,13 @@ def main():
         sys.exit("unknown code at 0x4961c5: " + movx)
     k = float(sys.argv[3]) if len(sys.argv) > 3 else 40.0
     a, t = build(movx[2:])
-    n = near(k)
+    n, m = near(k), cap()
     if LOOP + len(a) > END:
         sys.exit("code too long by %d" % (LOOP + len(a) - END))
     for va, old, new in ((LOOP, bytes(len(a)), a), (TAIL, bytes(len(t)), t), (NEAR_VA, bytes(len(n)), n),
                          (NEAR_HOOK, bytes.fromhex(NEAR_OLD), b"\xE9" + rel(NEAR_HOOK, 5, NEAR_VA) + b"\x90"),
+                         (BIG, bytes.fromhex("83fb20"), bytes.fromhex("83fb10")), (CAP_VA, bytes(len(m)), m),
+                         (CAP_HOOK, bytes.fromhex(CAP_OLD), b"\xE9" + rel(CAP_HOOK, 5, CAP_VA) + b"\x90" * 3),
                          (HOOK, bytes.fromhex(HOOK_OLD), b"\xE9" + rel(HOOK, 5, LOOP) + b"\x90" * 5)):
         if bytes(d[va - BASE:va - BASE + len(old)]) != old:
             sys.exit("0x%x is not what this patch expects" % va)
