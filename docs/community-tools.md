@@ -92,6 +92,69 @@ those zones.
 | DxWnd "RReady" builds ([VOGONS](https://www.vogons.org/viewtopic.php?p=1412500)) | both | 2026 DxWnd builds tested on I'76 and Nitro; reports of AI wheel jitter and wandering cars on some systems | another wrapper to compare if a player has trouble |
 | [PCGamingWiki](https://www.pcgamingwiki.com/wiki/Interstate_%2776) | both | Unofficial Nitro Patch IV, NITRO.EXE 30 FPS patch, palette fix, mission 13 crash fix, force-feedback folder rename | checklist of known issues |
 
+## What the code of three of them holds (read 2027-01-02, clones on James's PC)
+
+Shallow clones in `tribes-claude\i76-research\repos\` with `REPORT.txt` and
+`i76-everywhere-notes.txt` (the ground-fix code and addresses verbatim). Nothing built or run.
+
+### i76-everywhere (therealjkvalentine/i76-everywhere, MIT, 8f842e7 of 2026-11-05)
+
+A large fix project doing the same kind of work as ours, and it **already supports Nitro**.
+A proxy `Strlkup.dll` patches `i76.exe` or `nitro.exe` in memory before the game starts,
+behind about 100 opt-in `I76_*` switches set by launcher presets. Each patch compares the
+expected bytes first and refuses on a mismatch.
+
+- **Gold-to-Nitro address map**: `music-fix/sites_nitro.h`, 736 rows with signature bytes.
+  Together with the symbol table this turns the developers' Gold names into Nitro
+  addresses. Their Nitro map agrees with ours where we overlap: terrain height query Gold
+  `0x493550` = Nitro `0x4953e0` (our TRIPHYS target), main camera `0x4c2730` = `0x4f36c8`.
+- **Which Nitro they recognise**: PE stamp `0x351c24ce` and .text CRC32 `0xaedfe1bc` over
+  `0xbf295` bytes (GOG nitro.exe, 1,070,080 bytes). Our baseline (nitro.zip, with the 2019
+  patch) has the same stamp but .text `0xbf2f5` bytes and a different CRC, 1,071,104 bytes,
+  so their proxy would fall back to its Gold path and its byte checks would refuse. The
+  individual sites are still good leads: checked here, the terrain setup call at Nitro
+  `0x495aee` is `e8 9d 1e 00 00` -> `0x497990` in our exe, exactly the site they patch.
+- **Camera under the ground** (`I76_CAM_GROUND_FIX`): the terrain setup (Gold `0x4929b0`)
+  gives up when the eye is less than 0.01 m above the ground, and the whole frame shows sky.
+  Their wrapper on the call at Gold `0x490b1e` (Nitro `0x495aee`) lifts the camera to 0.05 m
+  above the ground for that one call and puts it back. Measured: zero sky frames with the
+  camera held 3 m under ground.
+- **Ground vanishing for one frame in the cockpit** (`I76_TERRAIN_HULL_FIX`): the setup
+  builds the view's ground footprint as a convex hull of the eye and four far corners; in
+  some poses the gift wrap drops the eye and all near terrain is culled. Their fix rebuilds
+  the hull with a monotone chain in doubles and rewrites the planes in the exe's format.
+  Measured 16 losses in 5 runs -> 0 in 5. This is the "ground vanish" fix the Ultimate
+  Patch relies on.
+- **Terrain geomorph** (`I76_TERRAIN_MORPH`, `terrainmorph.c`): blends a newly split vertex
+  from its parents' mean to its true height, drawn only. Their notes also say the physics
+  height query is bilinear and never sees the drawn mesh: the drawn-vs-driven split we found.
+- Also: fixed sim step, render interpolation, collision windows, AI gains, far clip, aspect
+  and HUD squeeze, mirror options, MP3 music with true pause, Win11 24H2 winmm crash fix,
+  force feedback to XInput rumble, pad menus, Steam Deck and Mac kits, and Nitro-only
+  switches (pit skip, font guard, DS3D, AI and game types).
+- Reverse-engineering snapshot in `re/`: 159 named Gold globals, 83 function notes, 14
+  subsystem tables, a 991-line Ghidra memory map. The full function-name list is held back.
+- Controller material: a 366-line `input.map`, AHK pad/wheel layers, Steam Deck layouts,
+  pad-diagram tools. Useful to check our binding app against.
+
+### SR (teepean/SR, branch I76_64bit, e52b7b0 of 2026-10-01)
+
+M-HT's static recompiler, forked. It turns the GOG Gold `i76.exe`, `i76shell.dll`,
+`ZGLIDE.DLL` and the network DLLs into NASM assembly (labels by address) plus a C runtime:
+Glide emulated over OpenGL 3.3 or Direct3D 11, SDL2, DirectSound and CD music emulated, a
+native WINET with NAT traversal. **The recompiled game code is not in the repository**; it
+is generated from the player's own exe. Only 15 names (9 globals, 6 shell). Capped at 20 fps
+because the game logic is tied to frame rate. Its sound runtime never stops looping buffers
+on pause or Esc, so it would have our tire-noise loop too. Base game only.
+
+### Open76 (r1sc/Open76, GPL-3.0, e39db6e of 2020-03-11)
+
+Readable C# parsers under `Assets/Scripts/System/`: ZFS (LZO1X/LZO1Y), mission + `.ter`,
+GEO models, VCF/VDF/VTF/WDF vehicles and wheels, SDF objects, GDF weapons, ACT palettes,
+MAP and VQM textures (CBK codebooks), GPW sounds, fonts and shell art, the mission-script VM,
+and `i76dasm` (disassemble and reassemble a mission's script). No LUM, TBL or HZD. Its car
+physics is a stand-in, not the real simulation. Nitro missions not supported.
+
 No public full decompilation of nitro.exe exists that we found. The closest are the Gold
 symbol table (map across by code), the SR recompile and Open76 (both base game).
 
@@ -100,7 +163,8 @@ symbol table (map across by code), the SR recompile and Open76 (both base game).
 1. Map making (own thread): `arsedit.exe` starts on Windows 10 as is; work on a copy of a palette; ask around for
    `fsmcomp`; check whether I26's map editor can save Nitro missions.
 2. Cliff physics: check DIVER's "diagonal" zones against our wall cases.
-3. Port the i76-everywhere ground-vanish fix once its source is read (needs a host GitHub
-   fetch allows, or James's PC).
+3. Port i76-everywhere's camera-under-ground and hull fixes to our Nitro (site checked, see
+   above), with credit.
 4. Netcode: read Kegel's ANet2 source alongside NETRATE.
-5. Ask InterstateSeventyFix whether the reassemblable disassembly can be shared.
+5. Use `sites_nitro.h` with the symbol table to put the developers' names on Nitro addresses.
+6. Ask InterstateSeventyFix whether the reassemblable disassembly can be shared.
