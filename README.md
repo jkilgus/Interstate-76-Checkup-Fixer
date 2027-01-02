@@ -88,6 +88,10 @@ This is a community effort; other people's work on the game made ours faster and
 - **[dgVoodoo2](https://github.com/dege-diosg/dgVoodoo2)** by Dege and
   **[cnc-ddraw](https://github.com/FunkyFr3sh/cnc-ddraw)** by FunkyFr3sh: the wrappers that
   put Glide, Direct3D and the menus on a modern PC.
+- **[I'76 Terrarium](https://route380.stars.ne.jp/i76/resource_i76/index.html)** by DIVER:
+  the map editors, mission palettes, fan maps (Ruins among them) and the Excel height-map
+  editor whose macros document the `.TER` and mission formats. Survey of this and other
+  community tools: [docs/community-tools.md](docs/community-tools.md).
 - Testing and direction: Chompo. Reverse engineering and code: Claude (Anthropic's AI).
 
 ## License
