@@ -59,7 +59,8 @@ ground rings are further out but still there. Two leftovers:
    `0x4973d0`. Not found yet. It is not the "node bigger than 8 cells" switch either: at LOD8 a
    16-cell node can only be a leaf beyond about 800 cells.
 
-2. **Hill polygons popping and textures sliding at road cuts, 40 to 50 feet away.** Reading the
+2. **Hill polygons popping and textures sliding at road cuts, 40 to 50 feet away.** (Solved 2027-01-01,
+   and the reading below is wrong: it is merging after all, see EDGES in [terrain-popin.md](terrain-popin.md).) Reading the
    quadtree (`0x4961b0`): a node is a leaf when `dist^2 > size^2 * ring'`, always splits when
    `2 * dist^2 < size^2 * ring'`, and in between splits on the height error at its edge midpoints
    and centre (`[0x5fb5ac]`). `ring' = |cam[8]| * ring / (width / 2)`, about equal to the ring

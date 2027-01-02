@@ -8,7 +8,8 @@ The ground is a quadtree, drawn by `0x4961b0` (set up in `0x4959d0`). For a quad
 at distance d from the camera:
 
 - d > S * sqrt(A): never subdivide. This is the hard ring.
-- d < S * sqrt(A/2): always subdivide.
+- d < S / sqrt(2), so the camera is over the square: always subdivide. (Corrected 2027-01-01: an
+  earlier version said S * sqrt(A/2), but the compare at `0x496334` is against S^2, without the ring.)
 - in between: subdivide when the midpoint height error times S is bigger than
   `d^2 * tol` (d^2 is rounded down to a power of two first, which makes the bands even blockier).
 
@@ -41,6 +42,28 @@ checks either for overflow. x2 should be well inside the limits; x4 is the stres
 Status: **x4 play-tested by James on 2026-12-29 (Glide, B2 launcher): "looked so much better", no crash.**
 It does bring on the Glide texture corruption sooner (more terrain textures in view), see
 [glide-texture-bug.md](glide-texture-bug.md). x2 and x8 not tested yet.
+
+### Squares merged next to the camera (EDGES, 2027-01-01)
+
+The height error test looks at the centre of the square and, for squares bigger than 2x2, at four
+points halfway to the corners, all against the average of two opposite corners. The middles of the
+four edges are never checked. At the foot of a road cut the fold can run so that those points pass
+exactly. The square then stays merged at any distance, until the camera is within about 7 units
+(2x2) and the "always subdivide" rule splits it. It snaps into its real shape beside the car: a
+triangle of ground pops in or changes shade. This is an original bug, the detail setting doesn't help.
+
+`tools/patch_nitro_edges.py` adds the four edge midpoints to the test, with the game's own
+tolerance (hook at `0x496511`, code at VA `0x4c0f88` and `0x4c0f00`, needs the CLOCK code space).
+
+Measured on Taurus's first mission, 150 steps over about 75 units of the corner: two big patches
+popped with the old check, none with the new one. About 2 to 6 percent more ground corners at most
+spots, still 60 fps. Checked on that mission and on Drag & Jump. Not checked: Ruins, multiplayer.
+Merging with distance remains, so far ground can still change shape a little.
+
+Tools in `tools/depthrig`: `jumps.py` (tiny steps, flags picture tiles that jump instead of slide),
+`polys.py` (the ground polygons really queued at two spots), `mergeab.py` and `mergesw.py` (old and
+new check in the running game). Don't use `depth.py off/on` on a ZBUF build: `on` installs an old
+live experiment, not the code in the build, and ground then shows through roads.
 
 ## 2. View distance
 
