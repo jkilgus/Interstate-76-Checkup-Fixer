@@ -32,10 +32,11 @@ Both `I76edit.exe` and `arsedit.exe` are plain PE32 i386 GUI programs that impor
 Windows system DLLs (no VB runtime, MFC, VBX or OCX), so they load on 64-bit Windows 10.
 Two things can still stop them:
 
-1. Both refuse to start unless the desktop is in 16-bit colour: "The I-76 Editor requires a
-   16-bit color palette." That is colour depth, easy to misread as "needs 16-bit/32-bit
-   Windows". Windows' compatibility option "Reduced color mode: 16-bit" or a wrapper should
-   cover it (not tried yet).
+1. Both check the colour depth at start: "The I-76 Editor requires a 16-bit color palette."
+   They refuse only when Windows reports fewer than 16 bits of colour (256-colour modes, or
+   the compatibility option "Reduced color mode: 8-bit"). On a normal 32-bit desktop both
+   start fine (opened on James's PC 2027-01-02). The message is easy to misread as "needs
+   16-bit Windows".
 2. Both shell out to `fsmcomp`, the AI/mission-script compiler, for "Choose FSM to compile".
    It is not in any route380 download or in nitro.zip. Only scripted missions need it; plain
    multiplayer maps (race, combat) do not.
@@ -96,7 +97,7 @@ symbol table (map across by code), the SR recompile and Open76 (both base game).
 
 ## Suggested next steps
 
-1. Map making (own thread): try `arsedit.exe` with 16-bit colour on a copy; ask around for
+1. Map making (own thread): `arsedit.exe` starts on Windows 10 as is; work on a copy of a palette; ask around for
    `fsmcomp`; check whether I26's map editor can save Nitro missions.
 2. Cliff physics: check DIVER's "diagonal" zones against our wall cases.
 3. Port the i76-everywhere ground-vanish fix once its source is read (needs a host GitHub
