@@ -26,7 +26,7 @@ import zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 BASE = "LOD8-OBJ8-VIEW4-MEM-VTX2-TEX3-SCRUB2"
-FIXES = "MIRROR-DIAG-TRIPHYS-ZBUF-EDGES"  # GroundFixes = on in i76-settings.ini
+FIXES = "MIRROR-DIAG-TRIPHYS-ZBUF-EDGES-SMOKE"  # GroundFixes = on in i76-settings.ini
 STOCK = {
     "nitro.exe": "cd0b7b20fd65647b00c12c8c57c49030ea817c427ea3306b7c7bc87688ea2d58",
     "nitpatch.dll": "a9a1898ef827698b8ef862733df0040a0b038cb1469b1a5061549cc77b9e1d51",
@@ -41,14 +41,14 @@ TARGETS = {
         ("nitro.exe", "ba28b2d1b9f83d77ed4ba8ba54e6f6215a3d3077996dc14c57b267bfa85eb26f"),
     "nitro.lod8obj8view4memvtx2tex3scrub2mirrorclock5res1600wide169c.exe":
         ("nitro.exe", "2aeca61003404507ab9048a5aa8776ca4f532df4603b24db5bfc0df43f72d801"),
-    "nitro.lod8obj8view4memvtx2tex3scrub2mirrordiagtriphyszbufdetail2hudtexsteerroadtriclock5res1600wide169c.exe":
-        ("nitro.exe", "ef709d7e55b669e8a3df78446a3e4142e34056c24fd7ddc2d25b4a5c94c12407"),
-    "nitro.lod8obj8view4memvtx2tex3scrub2mirrordiagtriphyszbufhudtexsteerroadtriclock5res1600wide169c.exe":
-        ("nitro.exe", "163ef256fe3e2561b9584ba7666695c84601f4c46321242ccf66fcb76099a7ca"),
-    "nitro.lod8obj8view4memvtx2tex3scrub2mirrordiagtriphyszbufdetail2steerroadtriclock5res1600.exe":
-        ("nitro.exe", "d9fc95d46414a5fbbfafc0fa8d21262185f701c8384590db778bac008f083ec0"),
-    "nitro.lod8obj8view4memvtx2tex3scrub2mirrordiagtriphyszbufsteerroadtriclock5res1600.exe":
-        ("nitro.exe", "037ea9a6b1b75bf6e7526c8872abcd3ad9aaf8e2eaf2955c5346e2cbfb280741"),
+    "nitro.lod8obj8view4memvtx2tex3scrub2mirrordiagtriphyszbufsmokedetail2hudtexsteerroadtriclock5res1600wide169c.exe":
+        ("nitro.exe", "b810ea44eaccd8ac838b491fe66c021b694e0f5bd39974e6341cf9943bd82dcc"),
+    "nitro.lod8obj8view4memvtx2tex3scrub2mirrordiagtriphyszbufsmokehudtexsteerroadtriclock5res1600wide169c.exe":
+        ("nitro.exe", "d301619a5675c0fbdf4b27d0b860df915e3636ad0766671a07c9d1de2e9e4296"),
+    "nitro.lod8obj8view4memvtx2tex3scrub2mirrordiagtriphyszbufsmokedetail2steerroadtriclock5res1600.exe":
+        ("nitro.exe", "e98475b6c80e606442d07138f9565d63ea2b4ffc6a5294f278ae6c4dc44697dc"),
+    "nitro.lod8obj8view4memvtx2tex3scrub2mirrordiagtriphyszbufsmokesteerroadtriclock5res1600.exe":
+        ("nitro.exe", "3ef3b8e2781d71f726d1a95ea8601c64370861f871a67061bb2c2a3e798e1f60"),
     "nitro.lod8obj8view4memvtx2tex3scrub2clock5res1600d3dres.exe":
         ("nitro.exe", "4ddd10310a3239d3eb58d6d89327c406c1eae2a0ca1daead0f70e5785340ce0a"),
     "nitpatch.fps60.dll":

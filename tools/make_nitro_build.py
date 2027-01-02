@@ -28,6 +28,8 @@ Pieces, applied in this order whatever order you write them in:
     EDGES    square edges count in the terrain detail test,  patch_nitro_edges.py
              full detail within 200 units, polygon corner limits
              (needs DIAG, TRIPHYS and ZBUF)
+    SMOKE    smoke and explosions drawn once, not 1.6 times  patch_nitro_smoke.py
+             over (fix for ZBUF, always use it with ZBUF)
     DETAIL2  fine grit over the red Ruins dirt near the      patch_nitro_detail.py
              car (needs ZBUF; grit.bin, see makedetail.py)
     HUDTEX   dashboard drawn as textures, no wait for the    patch_nitro_hudtex.py
@@ -72,7 +74,7 @@ def steps_for(name):
         m = re.fullmatch(r"(LOD|OBJ|VIEW|TEX)(\d+)", part)
         if m:
             want[m.group(1)] = m.group(2)
-        elif part in ("MEM", "VTX", "VTX2", "SCRUB2", "ROAD", "MIRROR", "DIAG", "TRIPHYS", "ZBUF", "EDGES", "DETAIL2", "HUDTEX", "STEER", "ROADTRI"):
+        elif part in ("MEM", "VTX", "VTX2", "SCRUB2", "ROAD", "MIRROR", "DIAG", "TRIPHYS", "ZBUF", "EDGES", "SMOKE", "DETAIL2", "HUDTEX", "STEER", "ROADTRI"):
             want["VTX" if part.startswith("VTX") else part] = part
         elif re.fullmatch(r"CLOCK\d*", part):
             want["CLOCK"] = part
@@ -135,6 +137,10 @@ def steps_for(name):
         if not ("DIAG" in want and "TRIPHYS" in want and "ZBUF" in want):
             sys.exit("EDGES needs DIAG, TRIPHYS and ZBUF")
         s.append(("patch_nitro_edges.py", []))
+    if "SMOKE" in want:
+        if "ZBUF" not in want:
+            sys.exit("SMOKE needs ZBUF")
+        s.append(("patch_nitro_smoke.py", []))
     if "DETAIL2" in want:
         if "ZBUF" not in want:
             sys.exit("DETAIL2 needs ZBUF")
