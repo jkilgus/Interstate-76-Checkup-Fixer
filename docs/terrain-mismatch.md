@@ -32,6 +32,13 @@ Fix, one byte: file `0x96450` (VA `0x497050`) `lea eax,[esp+0xa0]` becomes `lea 
 The callback then gets B, C, D, A (the list is closed with a copy of A), emits A, D, C, B, and the
 fan starts at A: always cut A-C, the same as the triangle path.
 
+That holds only while the whole cell is on screen. `0x497490` cuts the polygon to the view first
+(call at `0x497588`), and when a corner is lost the fan starts somewhere else, so near the screen
+edges the cell could still flip while turning. With the CLOCK code space, `--diag` adds 104 bytes at
+VA `0x4c0f20`: when the cutting changed a 4-sided polygon it returns "nothing left", and the walker then
+sends the two triangles one at a time, as it does for other cells. Checked on mission `p01`: same
+picture otherwise, no crash in a short keyboard drive. Not yet tied to a flicker seen in play.
+
 ## 2. The physics drives on a different surface (TRIPHYS)
 
 `0x4953e0(x, z)` is the ground height everything uses (49 callers: wheels, objects, scrub,

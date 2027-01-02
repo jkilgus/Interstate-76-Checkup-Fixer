@@ -13,6 +13,13 @@ Two independent pieces, see docs/terrain-mismatch.md:
            where a road cuts into a slope. One byte: start the 4-sided polygon one corner
            later so the fan always starts at (x, z).
 
+           With the CLOCK code space there is a second part (DIAG2). The quad is cut to the
+           edges of the view before it is fanned, so once a corner is off screen the fan
+           starts somewhere else and the fold flips again: a triangle appears and disappears
+           near the edge of the screen. When the cutting changed a quad it is now thrown
+           away, and the walker then sends its two triangles one at a time, as it already
+           does for other cells. New code at VA 0x4c0f20, called from 0x497588.
+
 --triphys  TRIPHYS. The height the physics uses (0x4953e0, 49 callers) blends the four
            corners smoothly (bilinear) instead of following the two drawn triangles, so
            wheels float over or sink into any cell that is not flat, by up to a quarter of
@@ -29,6 +36,9 @@ import sys
 
 DIAG = (0x96450, "8d8424a0000000", "8d8424a4000000",
         "terrain quad fan starts at corner (x, z): lea eax,[esp+0xa0] -> [esp+0xa4]")
+
+CLIP_VA = 0x4C0F20
+CLIP_HOOK = (0x96988, "ff1485d0ba4f00")     # VA 0x497588 call [eax*4+0x4fbad0], cut polygon to the view
 
 CAVE_OFF = 0xBFE40
 CAVE_VA = CAVE_OFF + 0x400C00
@@ -77,6 +87,28 @@ def cave():
     return code
 
 
+def clip_cave():
+    """int cut(view, src, dst, n, flags): as the original, but 0 when a 4-gon lost a corner"""
+    total = bytes.fromhex(        # ebx = sum of the corners' x, y, z bits at edx; eax kept
+        "33db" "6a04" "59"        # xor ebx,ebx / push 4 / pop ecx
+        "031a" "035a04" "035a08"  # add ebx,[edx] / [edx+4] / [edx+8]
+        "83c218" "49" "75f2" "c3")  # add edx,0x18 / dec ecx / jnz / ret
+    main = bytes.fromhex(
+        "837c241004" "7407"       # cmp dword [esp+0x10],4 / je quad
+        "ff2485d0ba4f00"          # jmp [eax*4+0x4fbad0]
+        "53" "8b54240c")          # quad: push ebx / mov edx,[esp+0xc]
+    call = lambda at: b"\xE8" + struct.pack("<i", -(at + 5))     # total sits at offset 0
+    o = len(total)
+    main += call(o + len(main))
+    main += bytes.fromhex("ff742418" * 5 + "8b442410"             # the five arguments again, eax = flags
+                          "ff1485d0ba4f00" "83c414" "83f804" "7511"     # call / add esp / cmp eax,4 / jne cut
+                          "8b54240c" "53")                       # mov edx,[esp+0xc] / push ebx
+    main += call(o + len(main))
+    main += bytes.fromhex("59" "3bd9" "7502" "5b" "c3"            # pop ecx / cmp ebx,ecx / jne cut / pop ebx / ret
+                          "33c0" "5b" "c3")                      # cut: xor eax,eax / pop ebx / ret
+    return total + main, o
+
+
 def put(data, off, old, new, what):
     got = bytes(data[off:off + len(old)])
     if got != old:
@@ -93,6 +125,15 @@ def main():
     data = bytearray(open(args[0], "rb").read())
     if "--diag" in flags:
         put(data, DIAG[0], bytes.fromhex(DIAG[1]), bytes.fromhex(DIAG[2]), DIAG[3])
+        pe = struct.unpack_from("<I", data, 0x3C)[0]
+        sec = pe + 24 + struct.unpack_from("<H", data, pe + 20)[0]
+        if struct.unpack_from("<I", data, sec + 16)[0] >= 0xC0000:
+            code, start = clip_cave()
+            put(data, CLIP_VA - 0x400C00, bytes(len(code)), code, "screen edge code, %d bytes at VA 0x%x" % (len(code), CLIP_VA))
+            put(data, CLIP_HOOK[0], bytes.fromhex(CLIP_HOOK[1]),
+                b"\xE8" + struct.pack("<i", CLIP_VA + start - (0x497588 + 5)) + b"\x90\x90", "quads cut by the screen edge go out as two triangles")
+        else:
+            print("no CLOCK code space: the fold can still flip at the screen edges")
     if "--triphys" in flags:
         code = cave()
         pe = struct.unpack_from("<I", data, 0x3C)[0]

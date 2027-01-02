@@ -44,7 +44,7 @@ def ground(wx, wz):
     if None in (a, b, c, d): return None
     return a + fz*(d-a) + fx*(c-d) if fz > fx else a + fx*(b-a) + fz*(c-b)
 def car():
-    c = u(0x54c7e8); return c, (u(c + 0x70) if c else 0)
+    e = u(0x5530c4); c = u(e) if e else 0; return c, (u(c + 0x70) if c else 0)   # the game's own 'player's vehicle' (0x453fd0), right with AI drivers too
 def state():
     c, cd = car()
     if not c or not cd: return None

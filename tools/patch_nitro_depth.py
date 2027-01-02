@@ -31,10 +31,14 @@ import struct
 import sys
 
 CAVE = 0x4C0AA0
-CAVE_END = 0x4C1000
+CAVE_END = 0x4C0F20             # patch_nitro_terrain.py --diag uses 0x4c0f20 on
 HMOD = 0x673E80                 # glide2x.dll handle the pointers below belong to
 ON = 0x673E84                   # 1 while the world is being painted with depth
 CUR = 0x673E88                  # depth bias now set
+TYP = 0x673EB0                  # type of the queue entry being painted
+SCL = 0x673EB4                  # 1/z factor for the polygon at hand
+DECALS = (1, 2, 3, 8)           # road, skid marks, shadows on roads, road paint
+DECAL = 2.5                     # how much nearer those are tested (1/z factor)
 SPRITE = 1.6                    # how much nearer sprites are tested (1/z factor)
 CLS = 0x673E8C                  # polygon class now set: 0 solid, 1 cut-out, 2 see-through, 3 sprite
 FP = 0x673E90                   # Glide function pointers
@@ -98,12 +102,13 @@ def build():
     a.gl(COLORMASK, 0, 0).gl(DEPTHMASK, 1).gl(MODE, 2).gl(FUNC, 3).gl(CLEAR, 0, 0, 0xFFFF)
     a.gl(COLORMASK, 1, 0).gl(BIAS, 0)
     a.gl(ATEST, 7).gl(AREF, 0)
-    a.h("c705", ON, 1, "c705", CUR, 0, "c705", CLS, 0)
+    a.h("c705", ON, 1, "c705", CUR, 0, "c705", CLS, 0, "c705", TYP, 0)
     a.label("start_out").h("d905", 0x5FB4D0).rel("e9", 0x498A76)        # the replaced instruction
 
     a.label("entry")                                                    # eax = queue entry
     a.h("833d", ON, "00").rel("0f84", "entry_out")
     a.h("8b500c", "83fa0c").rel("0f83", "entry_out")
+    a.h("8915", TYP)
     a.ref("8b1495", "bias").h("3b15", CUR).rel("0f84", "entry_out")
     a.h("8915", CUR, "50", "52", "ff15", BIAS, "58")
     a.label("entry_out").h("8b500c", "83fa0c").rel("e9", 0x498AF5)
@@ -117,9 +122,13 @@ def build():
 
     a.label("poly")                                                     # eax = polygon flags & 0xff
     a.h("833d", ON, "00").rel("0f84", "poly_out")
-    a.h("33c9", "a804").rel("0f84", "poly_cls")                         # no texture: solid
+    a.h("33c9", "a804").rel("0f84", "poly_typ")                         # no texture: solid
     a.h("8bc8", "c1e905").ref("0fb689", "classes")
-    a.h("85c9").rel("0f84", "poly_cls")
+    # roads and what lies on them: the ground under a road is higher than the road in places and the
+    # game paints the road later to hide that, so test them DECAL times nearer and do not write depth
+    a.label("poly_typ").h("50", "a1", TYP).ref("80b8", "decals").h("00", "58").rel("0f84", "poly_spr")
+    a.h("50", "51", "56", "57", "c705", SCL, struct.pack("<f", DECAL).hex()).rel("e9", "spr_go")
+    a.label("poly_spr").h("85c9").rel("0f84", "poly_cls")
     # a sprite (bush, smoke, explosion) is turned to face the camera: its corners have one or two
     # different 1/z values. The game sinks them half into the ground, so test them at SPRITE times
     # their 1/z (where the bottom edge seems to touch the ground) and leave the depth buffer alone;
@@ -131,10 +140,11 @@ def build():
     a.h("8b7a08", "8bc7", "2bc1", "05", 0x100000, "3d", 0x200000).rel("0f87", "spr_no").rel("e9", "spr_next")
     a.label("spr_two").h("8b4208", "2bc7", "05", 0x1000, "3d", 0x2000).rel("0f87", "spr_no")
     a.label("spr_next").h("83c218", "4e").rel("0f85", "spr_cmp")
-    a.h("8b542414", "8b742418")
+    a.h("c705", SCL, struct.pack("<f", SPRITE).hex())
+    a.label("spr_go").h("8b542414", "8b742418")
     a.label("spr_mul")
-    for o in ("08", "0c", "10"): a.h("d942" + o).ref("d80d", "sprite").h("d95a" + o)    # 1/z, u/z, v/z
-    a.h("83c218", "4e").rel("0f85", "spr_mul").h("c7442408", 3)         # class 3
+    for o in ("08", "0c", "10"): a.h("d942" + o).h("d80d", SCL).h("d95a" + o)    # 1/z, u/z, v/z
+    a.h("83c218", "4e").rel("0f85", "spr_mul").h("804c240802")          # class 0 or 2 -> 2, 1 -> 3
     a.label("spr_no").h("5f", "5e", "59", "58")
     a.label("poly_cls").h("3b0d", CLS).rel("0f84", "poly_out")
     a.h("890d", CLS, "50", "51")
@@ -146,7 +156,7 @@ def build():
     a.label("bias")
     for t in range(12):
         a.h(BIASES.get(t, 0))
-    a.label("sprite").h(struct.pack("<f", SPRITE).hex())
+    a.label("decals").h("".join("%02x" % (t in DECALS) for t in range(12)))
     a.label("classes").h("0000010002020200")                            # by flags >> 5
     a.label("dll").b += b"glide2x.dll\0"
     a.label("names").b += b"".join(n.encode() + b"\0" for n in NAMES)
