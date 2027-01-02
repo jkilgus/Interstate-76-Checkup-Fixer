@@ -18,7 +18,7 @@ each spot first, so it refuses an exe that was not built with those patches.
 | FrameRate (20-120) | 20 = stock | 1/fps at nitpatch.dll 0x1A54 |
 | VSync (on / off) | | off: the `nosync` zglide (`patch_zglide_nosync.py`) and the `nosync` dgVoodoo conf; both are needed (launcher) |
 | AllCores (on / off) | | on: `ddraw.ini.multicore`, which has `singlecpu=false` under `[nitro]`. cnc-ddraw otherwise pins the game to one core, where the graphics driver's own thread held it up for about 33 ms at a time (launcher) |
-| GroundFixes (on / off) | | picks the base build with or without `MIRROR-DIAG-TRIPHYS-ZBUF-EDGES-SMOKE`, `STEER`, `ROADTRI` and, in 16:9, `HUDTEX` (launcher; `make_nitro_build.py`). On by default |
+| GroundFixes (on / off) | | picks the base build with or without `MIRROR-DIAG-TRIPHYS-ZBUF-EDGES-SMOKE`, `STEER`, `ROADTRI`, the eight pieces from `ARROWS` to `SHADOW` and, in 16:9, `HUDTEX` (launcher; `make_nitro_build.py`). Files: `nitro.fixed169grit.exe`, `nitro.fixed169.exe`, `nitro.fixed43grit.exe`, `nitro.fixed43.exe`. On by default. Not tested online |
 | GroundGrit (on / off) | | the same build with or without `DETAIL2`: a grey grit layer on `tp07` ground near the camera, made from ambientCG Ground079S, CC0 (launcher) |
 | Widescreen (16:9 / off) | | picks the widescreen or the 4:3 base build (launcher) |
 

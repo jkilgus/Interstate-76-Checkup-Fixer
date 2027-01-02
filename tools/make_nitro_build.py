@@ -36,6 +36,15 @@ Pieces, applied in this order whatever order you write them in:
              graphics card (needs RES1600 and WIDE)
     STEER    the hand on the wheel follows at any frame rate patch_nitro_steer.py
     ROADTRI  road pieces always fold along the same line     patch_nitro_roadtri.py
+    the next eight go together, in this order, on top of ROADTRI (each uses the code space the one before left):
+    ARROWS   outside camera turns evenly with the arrow keys patch_nitro_arrows.py
+    CALTROPS caltrops, oil and fire patches don't flicker    patch_nitro_caltrops.py
+    AIDRIVE  computer drivers steer as strongly as at 20 fps patch_nitro_aidrive.py
+    FRAMEDICE  once-per-frame decisions as often as at 20    patch_nitro_framedice.py
+    LIFTOFF2 cars leave the ground at edges as at 20 fps     patch_nitro_liftoff2.py
+    ROADOVER road behind a building doesn't show through it  patch_nitro_roadover.py
+    STREAK   bullet streaks as long as at 20 fps             patch_nitro_streak.py
+    SHADOW   building shadows stay on roads and lots         patch_nitro_shadow.py
     CLOCKn   precise clock + per-second fixes                patch_nitro_clock.py
     RESnnnn  real internal resolution in Glide (RES1024,     patch_nitro_res.py
              RES1600; needs the matching zglide copy)
@@ -66,6 +75,9 @@ ORIG = "cd0b7b20fd65647b00c12c8c57c49030ea817c427ea3306b7c7bc87688ea2d58"
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
+LATER = ("ARROWS", "CALTROPS", "AIDRIVE", "FRAMEDICE", "LIFTOFF2", "ROADOVER", "STREAK", "SHADOW")
+
+
 def steps_for(name):
     want = {}
     for part in name.upper().split("-"):
@@ -74,7 +86,7 @@ def steps_for(name):
         m = re.fullmatch(r"(LOD|OBJ|VIEW|TEX)(\d+)", part)
         if m:
             want[m.group(1)] = m.group(2)
-        elif part in ("MEM", "VTX", "VTX2", "SCRUB2", "ROAD", "MIRROR", "DIAG", "TRIPHYS", "ZBUF", "EDGES", "SMOKE", "DETAIL2", "HUDTEX", "STEER", "ROADTRI"):
+        elif part in ("MEM", "VTX", "VTX2", "SCRUB2", "ROAD", "MIRROR", "DIAG", "TRIPHYS", "ZBUF", "EDGES", "SMOKE", "DETAIL2", "HUDTEX", "STEER", "ROADTRI") + LATER:
             want["VTX" if part.startswith("VTX") else part] = part
         elif re.fullmatch(r"CLOCK\d*", part):
             want["CLOCK"] = part
@@ -149,7 +161,9 @@ def steps_for(name):
         if not ("WIDE" in want and want.get("RES") == "1600"):
             sys.exit("HUDTEX needs RES1600 and a WIDE piece")
         s.append(("patch_nitro_hudtex.py", []))
-    for k in ("STEER", "ROADTRI"):
+    if any(k in want for k in LATER) and not all(k in want for k in LATER + ("SMOKE", "STEER", "ROADTRI")):
+        sys.exit("%s go together, on top of SMOKE, STEER and ROADTRI" % ", ".join(LATER))
+    for k in ("STEER", "ROADTRI") + LATER:
         if k in want:
             s.append(("patch_nitro_%s.py" % k.lower(), []))
     return s

@@ -2,7 +2,7 @@
 """Build the community kit zip: everything a player with the patched Nitro pack needs
 to get the tested builds, WITHOUT any game file in it.
 
-    python3 make_community_kit.py <stock I76Nitro folder> <out.zip> [folder with built files]
+    python3 make_community_kit.py <stock I76Nitro folder> <out.zip> [folders with built files]
 
 It builds the tested files from the stock ones with the patch scripts in this folder,
 checks them against the hashes of the files that were play-tested, and stores each one
@@ -10,8 +10,8 @@ as a small patch file (kit/patches/*.json): "copy these ranges of your own file,
 these new bytes in between". The installer in kit/ (install.ps1, Windows PowerShell
 5.1, nothing to install) replays them on the player's own files and checks the result.
 
-Needs python3 with keystone-engine, nasm (widescreen), and PowerShell for the zglide texture fix. With a third
-argument, a file found in that folder is used instead of being built, but only if it has
+Needs python3 with keystone-engine, nasm (widescreen), and PowerShell for the zglide texture fix. With more
+arguments, a file found in one of those folders is used instead of being built, but only if it has
 the play-tested hash; so a PC without nasm can make the kit too, and the result is the same.
 """
 import hashlib
@@ -27,6 +27,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 BASE = "LOD8-OBJ8-VIEW4-MEM-VTX2-TEX3-SCRUB2"
 FIXES = "MIRROR-DIAG-TRIPHYS-ZBUF-EDGES-SMOKE"  # GroundFixes = on in i76-settings.ini
+LATER = "-STEER-ROADTRI-ARROWS-CALTROPS-AIDRIVE-FRAMEDICE-LIFTOFF2-ROADOVER-STREAK-SHADOW"
 STOCK = {
     "nitro.exe": "cd0b7b20fd65647b00c12c8c57c49030ea817c427ea3306b7c7bc87688ea2d58",
     "nitpatch.dll": "a9a1898ef827698b8ef862733df0040a0b038cb1469b1a5061549cc77b9e1d51",
@@ -41,14 +42,14 @@ TARGETS = {
         ("nitro.exe", "ba28b2d1b9f83d77ed4ba8ba54e6f6215a3d3077996dc14c57b267bfa85eb26f"),
     "nitro.lod8obj8view4memvtx2tex3scrub2mirrorclock5res1600wide169c.exe":
         ("nitro.exe", "2aeca61003404507ab9048a5aa8776ca4f532df4603b24db5bfc0df43f72d801"),
-    "nitro.lod8obj8view4memvtx2tex3scrub2mirrordiagtriphyszbufsmokedetail2hudtexsteerroadtriclock5res1600wide169c.exe":
-        ("nitro.exe", "b810ea44eaccd8ac838b491fe66c021b694e0f5bd39974e6341cf9943bd82dcc"),
-    "nitro.lod8obj8view4memvtx2tex3scrub2mirrordiagtriphyszbufsmokehudtexsteerroadtriclock5res1600wide169c.exe":
-        ("nitro.exe", "d301619a5675c0fbdf4b27d0b860df915e3636ad0766671a07c9d1de2e9e4296"),
-    "nitro.lod8obj8view4memvtx2tex3scrub2mirrordiagtriphyszbufsmokedetail2steerroadtriclock5res1600.exe":
-        ("nitro.exe", "e98475b6c80e606442d07138f9565d63ea2b4ffc6a5294f278ae6c4dc44697dc"),
-    "nitro.lod8obj8view4memvtx2tex3scrub2mirrordiagtriphyszbufsmokesteerroadtriclock5res1600.exe":
-        ("nitro.exe", "3ef3b8e2781d71f726d1a95ea8601c64370861f871a67061bb2c2a3e798e1f60"),
+    "nitro.fixed169grit.exe":
+        ("nitro.exe", "4b59374e104bcf156a66464002b4607c3c22820da2a44e65a1b5fac88926d1f7"),
+    "nitro.fixed169.exe":
+        ("nitro.exe", "0fc605e7b56c62217e7cd1442c11ca50baaa73570c5ff61d9c29af01a72a0c97"),
+    "nitro.fixed43grit.exe":
+        ("nitro.exe", "eee7eb5ff32e3e4e9b422b8999b4e82a467b42696e335bca2e6271746717b791"),
+    "nitro.fixed43.exe":
+        ("nitro.exe", "baf19c7e327c27dea9a2bb500d98b7c743c7f6ddfd8fa9bb63d4dd2e93769e62"),
     "nitro.lod8obj8view4memvtx2tex3scrub2clock5res1600d3dres.exe":
         ("nitro.exe", "4ddd10310a3239d3eb58d6d89327c406c1eae2a0ca1daead0f70e5785340ce0a"),
     "nitpatch.fps60.dll":
@@ -152,21 +153,21 @@ def apply_delta(src, ops, size):
 def build_targets(game, work, built):
     have = set()
     for target, (_, want) in TARGETS.items():
-        p = os.path.join(built, target) if built else ""
-        if p and os.path.exists(p) and sha(open(p, "rb").read()) == want:
-            shutil.copyfile(p, os.path.join(work, target))
-            have.add(target)
+        for p in (os.path.join(b, target) for b in built):
+            if os.path.exists(p) and sha(open(p, "rb").read()) == want:
+                shutil.copyfile(p, os.path.join(work, target))
+                have.add(target)
     py = sys.executable
     t = lambda name: os.path.join(HERE, name)
     w = lambda name: os.path.join(work, name)
     nitro = os.path.join(game, "nitro.exe")
-    for build in ("CLOCK5-RES1600", "CLOCK5-RES1600-WIDE169C", "MIRROR-CLOCK5-RES1600-WIDE169C", "CLOCK5-RES1600-D3DRES",
-                  FIXES + "-DETAIL2-STEER-ROADTRI-CLOCK5-RES1600", FIXES + "-STEER-ROADTRI-CLOCK5-RES1600",
-                  FIXES + "-DETAIL2-HUDTEX-STEER-ROADTRI-CLOCK5-RES1600-WIDE169C",
-                  FIXES + "-HUDTEX-STEER-ROADTRI-CLOCK5-RES1600-WIDE169C"):
-        name = BASE + "-" + build
-        # the play-tested files were named before EDGES had a name of its own
-        target = "nitro.%s.exe" % name.lower().replace("-edges", "").replace("-", "")
+    builds = {"nitro.%s.exe" % (BASE + "-" + b).lower().replace("-", ""): BASE + "-" + b for b in
+              ("CLOCK5-RES1600", "CLOCK5-RES1600-WIDE169C", "MIRROR-CLOCK5-RES1600-WIDE169C", "CLOCK5-RES1600-D3DRES")}
+    # short names: with every piece in them they run into Windows' 260 character path limit
+    for target, grit, hudtex, size in (("fixed169grit", "-DETAIL2", "-HUDTEX", "-WIDE169C"), ("fixed169", "", "-HUDTEX", "-WIDE169C"),
+                                       ("fixed43grit", "-DETAIL2", "", ""), ("fixed43", "", "", "")):
+        builds["nitro.%s.exe" % target] = BASE + "-" + FIXES + grit + hudtex + LATER + "-CLOCK5-RES1600" + size
+    for target, name in builds.items():
         if target not in have:
             run([py, t("make_nitro_build.py"), nitro, name, w(target)])
     if all(n in have for n in TARGETS if n.endswith(".dll")):
@@ -181,7 +182,7 @@ def build_targets(game, work, built):
 
 
 def main():
-    if len(sys.argv) not in (3, 4):
+    if len(sys.argv) < 3:
         sys.exit(__doc__)
     game, out_zip = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
     stock = {}
@@ -191,7 +192,7 @@ def main():
             sys.exit("%s in %s is not the patched Nitro pack's file" % (name, game))
 
     work = tempfile.mkdtemp(prefix="i76kit-")
-    build_targets(game, work, os.path.abspath(sys.argv[3]) if len(sys.argv) == 4 else None)
+    build_targets(game, work, [os.path.abspath(a) for a in sys.argv[3:]])
 
     patches = os.path.join(REPO, "kit", "patches")
     shutil.rmtree(patches, ignore_errors=True)

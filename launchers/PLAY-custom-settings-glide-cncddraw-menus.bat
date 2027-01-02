@@ -1,8 +1,8 @@
 @echo off
 rem PLAY-custom-settings: runs the game with the detail settings from i76-settings.ini (next to this file).
 rem Edit i76-settings.ini, save, run this. Builds nitro.custom.exe and nitpatch.custom.dll from the tested 1600x1200 build
-rem GroundFixes = on: steady hills and roads, a real depth buffer, wheels follow the drawn ground, working mirror, steering hand, fast dashboard (16:9). off: the same builds without them.
-rem GroundGrit: fine grit over the red Ruins dirt (DETAIL2). VSync off: the nosync zglide and dgVoodoo.conf. AllCores on: ddraw.ini.multicore (no one-core pin, no 48 ms hitches).
+rem GroundFixes = on: all the fixes on top of the old build (steady ground and roads, depth buffer, smoke, shadows, streaks, steering hand, camera keys, 20 fps driving feel). off: the old build without them.
+rem GroundGrit: fine grit over the red Ruins dirt. VSync off: the nosync zglide and dgVoodoo.conf. AllCores on: ddraw.ini.multicore (no one-core pin, no 48 ms hitches).
 rem (Widescreen = 16:9: the WIDE169C build + zglide.wide169b.dll + dgVoodoo.conf.wide169; Widescreen = off: the RES1600 4:3 build + zglide.res1600.dll + the normal conf).
 rem Puts the stock nitpatch.dll, the normal dgVoodoo.conf and the normal zglide.dll back when the game closes. Leave this window open while playing.
 setlocal
@@ -20,22 +20,21 @@ call :read VSync VSYNC
 call :read AllCores CORES
 set "SYNC=nosync"
 if /i "%VSYNC%"=="on" set "SYNC="
-set "GR=detail2"
+set "GR=grit"
 if /i "%GRIT%"=="off" set "GR="
 if /i "%WIDE%"=="16:9" (
-  set "MID=mirrordiagtriphyszbufsmoke%GR%hudtexsteerroadtri"
-  set "TAIL=wide169c"
+  set "BASE=nitro.fixed169%GR%.exe"
+  set "OLD=nitro.lod8obj8view4memvtx2tex3scrub2clock5res1600wide169c.exe"
   set "ZG=zglide.wide169b%SYNC%.dll"
   set "CONF=dgVoodoo.conf.wide169%SYNC%"
 ) else (
-  set "MID=mirrordiagtriphyszbufsmoke%GR%steerroadtri"
-  set "TAIL="
+  set "BASE=nitro.fixed43%GR%.exe"
+  set "OLD=nitro.lod8obj8view4memvtx2tex3scrub2clock5res1600.exe"
   set "ZG=zglide.res1600%SYNC%.dll"
   set "CONF="
   if /i not "%VSYNC%"=="on" set "CONF=dgVoodoo.conf.nosync"
 )
-if /i "%FIX%"=="off" set "MID="
-set "BASE=nitro.lod8obj8view4memvtx2tex3scrub2%MID%clock5res1600%TAIL%.exe"
+if /i "%FIX%"=="off" set "BASE=%OLD%"
 echo Interstate '76 Nitro, custom settings from %INI%
 echo   widescreen %WIDE%, ground fixes %FIX%, ground grit %GRIT%, vsync %VSYNC%, all cores %CORES%
 powershell -NoProfile -ExecutionPolicy Bypass -File i76-tune.ps1 -Settings "%INI%" -BaseExe "%BASE%" -OutExe nitro.custom.exe -BaseNitpatch nitpatch.orig.dll -OutNitpatch nitpatch.custom.dll
