@@ -66,12 +66,7 @@ main menu. **Not play-tested yet.** Things to watch with TRIPHYS: the ride over 
 feel a little sharper (creases where there was a curve), and it has not been tried in multiplayer
 against unpatched players.
 
-## The depth buffer idea
+## The depth buffer
 
-Earlier guess: painter's-order sorting errors because Glide runs without a depth buffer
-(`nitro.exe` passes device flags 0x300, depth bit 0 off). The diagonal flip explains the morphing
-without it. If anything is left after DIAG, what a depth buffer would need: flag 0x301 at
-`0x4929c1` / `0x49383f`, a depth clear every frame in `zglide.dll` (`grColorMask` is not imported,
-but `GetProcAddress` is), and a plan for everything that is drawn on top of the ground in painter's
-order today: road quads and shadows (coplanar, would z-fight), the sky dome (nearer than far
-terrain at VIEW4) and 2D overlays. All vertices do carry 1/w, so a W-buffer is possible.
+Built later as its own piece, ZBUF: see [depth-buffer.md](depth-buffer.md). The morphing itself has
+nothing to do with depth.

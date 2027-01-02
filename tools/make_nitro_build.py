@@ -23,6 +23,8 @@ Pieces, applied in this order whatever order you write them in:
              hills stop changing shape at road cuts
     TRIPHYS  the car drives on the drawn triangles, not a    patch_nitro_terrain.py --triphys
              smoothed copy of them (needs a CLOCK piece)
+    ZBUF     a working depth buffer in Glide, so things no   patch_nitro_depth.py
+             longer show through hills (needs a CLOCK piece)
     CLOCKn   precise clock + per-second fixes                patch_nitro_clock.py
     RESnnnn  real internal resolution in Glide (RES1024,     patch_nitro_res.py
              RES1600; needs the matching zglide copy)
@@ -61,7 +63,7 @@ def steps_for(name):
         m = re.fullmatch(r"(LOD|OBJ|VIEW|TEX)(\d+)", part)
         if m:
             want[m.group(1)] = m.group(2)
-        elif part in ("MEM", "VTX", "VTX2", "SCRUB2", "ROAD", "MIRROR", "DIAG", "TRIPHYS"):
+        elif part in ("MEM", "VTX", "VTX2", "SCRUB2", "ROAD", "MIRROR", "DIAG", "TRIPHYS", "ZBUF"):
             want["VTX" if part.startswith("VTX") else part] = part
         elif re.fullmatch(r"CLOCK\d*", part):
             want["CLOCK"] = part
@@ -116,6 +118,10 @@ def steps_for(name):
         if "TRIPHYS" in want and "CLOCK" not in want:
             sys.exit("TRIPHYS needs a CLOCK piece (it uses the code space CLOCK adds)")
         s.append(("patch_nitro_terrain.py", t))
+    if "ZBUF" in want:
+        if "CLOCK" not in want:
+            sys.exit("ZBUF needs a CLOCK piece (it uses the code space CLOCK adds)")
+        s.append(("patch_nitro_depth.py", []))
     return s
 
 
