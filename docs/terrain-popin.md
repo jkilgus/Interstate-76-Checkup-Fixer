@@ -60,6 +60,27 @@ popped with the old check, none with the new one. About 2 to 6 percent more grou
 spots, still 60 fps. Checked on that mission and on Drag & Jump. Not checked: Ruins, multiplayer.
 Merging with distance remains, so far ground can still change shape a little.
 
+**Full detail around the camera (same patch, second part).** A square can be flat and still change
+brightness when it splits, because only its corners carry light. With the edge test alone such squares
+still jumped in brightness 80 to 160 units ahead. The "always subdivide" rule (`2 * dist^2 < size^2`,
+hook at `0x49632e`, code at VA `0x4c0eb0`) is now `dist < 40 cells` (200 units) for every size, set by
+the patch's third argument.
+
+Calculated with `popsim.py` from the map heights and the merge rule, over about 330 units of that corner:
+
+| | changes within 60 units | nearest change |
+|---|---|---|
+| original test | 36 | 6 units |
+| patched | 0 | 199 units |
+
+Lines 14 units left and right of the drive gave the same for the patched build. In the game, both ways
+through the corner in steps of about 1 unit: no ground pops in the frames that changed most. 60 fps at
+five spots there and on Drag & Jump with the radius at 36 and 42 cells; at 50 cells one spot fell to 55.
+A radius that grows with the square's size cost far more (45 fps and less for a similar distance).
+
+`drive.py` and `drivecheck.py` step along a curved path and score the frames (the score is noisy, look at
+the sheet), `nearab.py` weighs radius against frame rate in the running game.
+
 Tools in `tools/depthrig`: `jumps.py` (tiny steps, flags picture tiles that jump instead of slide),
 `polys.py` (the ground polygons really queued at two spots), `mergeab.py` and `mergesw.py` (old and
 new check in the running game). Don't use `depth.py off/on` on a ZBUF build: `on` installs an old

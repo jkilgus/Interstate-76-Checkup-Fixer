@@ -12,7 +12,12 @@ pops in beside the car. See docs/terrain-popin.md.
 This adds the four edge midpoints to the check, with the game's own tolerance. Needs a build with
 the CLOCK code space. New code at VA 0x4c0f88 and 0x4c0f00, called from 0x496511.
 
-usage: patch_nitro_edges.py in.exe out.exe
+Second part: a square can be flat and still change brightness when it is split, because only its
+corners carry light. The game only always splits a square when the camera is over it
+(2 * d^2 < S^2). That becomes d < RADIUS for every size, so the change happens RADIUS cells away
+(5 units each) and not beside the car. Code and constant at VA 0x4c0eb0, called from 0x49632e.
+
+usage: patch_nitro_edges.py in.exe out.exe [RADIUS in cells, default 40]
 """
 import hashlib
 import struct
@@ -20,6 +25,7 @@ import sys
 
 BASE = 0x400C00                    # VA - file offset in .text
 LOOP, TAIL, END = 0x4C0F88, 0x4C0F00, 0x4C1000
+NEAR_VA, NEAR_HOOK, NEAR_OLD = 0x4C0EB0, 0x49632E, "d9442414" "dcc0"    # fld [esp+0x14] (d^2) / fadd st,st
 HOOK, HOOK_OLD = 0x496511, "d9442410" "d81db04f4c00"      # fld [esp+0x10] / fcomp [0x4c4fb0]
 SPLIT, HEIGHT, VERTS, HALF = 0x496643, 0x494FE0, 0x653FA0, 0x4C5014
 
@@ -58,17 +64,26 @@ def build(movx):
     return a, split + done
 
 
+def near(r):
+    c = bytes.fromhex("d9442414" "d8c9" "d80d") + struct.pack("<I", NEAR_VA + 20)      # d^2 * S^2 / RADIUS^2, the game compares it with S^2
+    c += b"\xE9" + rel(NEAR_VA + len(c), 5, NEAR_HOOK + 6)
+    return c.ljust(20, b"\x90") + struct.pack("<f", 1 / (r * r))
+
+
 def main():
-    if len(sys.argv) != 3:
+    if len(sys.argv) not in (3, 4):
         sys.exit(__doc__)
     d = bytearray(open(sys.argv[1], "rb").read())
     movx = bytes(d[0x4961C5 - BASE:0x4961C7 - BASE]).hex()          # 0fbf signed, 0fb7 after VTX2
     if movx not in ("0fbf", "0fb7"):
         sys.exit("unknown code at 0x4961c5: " + movx)
+    k = float(sys.argv[3]) if len(sys.argv) > 3 else 40.0
     a, t = build(movx[2:])
+    n = near(k)
     if LOOP + len(a) > END:
         sys.exit("code too long by %d" % (LOOP + len(a) - END))
-    for va, old, new in ((LOOP, bytes(len(a)), a), (TAIL, bytes(len(t)), t),
+    for va, old, new in ((LOOP, bytes(len(a)), a), (TAIL, bytes(len(t)), t), (NEAR_VA, bytes(len(n)), n),
+                         (NEAR_HOOK, bytes.fromhex(NEAR_OLD), b"\xE9" + rel(NEAR_HOOK, 5, NEAR_VA) + b"\x90"),
                          (HOOK, bytes.fromhex(HOOK_OLD), b"\xE9" + rel(HOOK, 5, LOOP) + b"\x90" * 5)):
         if bytes(d[va - BASE:va - BASE + len(old)]) != old:
             sys.exit("0x%x is not what this patch expects" % va)
